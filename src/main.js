@@ -72,6 +72,8 @@ apartment.rebuild();
 let currentRoom = 'living';
 let viewMode = 'walk'; // 'walk' | 'dollhouse'
 let lightingMood = 'sunset'; // 'sunset' | 'day' | 'evening'
+let wireframeOn = false;
+let teleportTween = null;
 
 // First-person walk state
 const EYE_HEIGHT = 1.58;
@@ -87,53 +89,129 @@ let orbitPitch = 0.88;
 let orbitDist = 17.5;
 
 // ============================================================================
-// LIGHTING MOOD
+// CONTINUOUS TIME-OF-DAY & THREE-POINT ARCHITECTURAL LIGHTING
 // ============================================================================
-function setLightingMood(mood) {
-  lightingMood = mood;
-  apartment.setSkyMood(mood);
+const sunMorningCol = new THREE.Color('#fff1d8');
+const sunGoldenCol = new THREE.Color('#ffdfb8');
+const sunDuskCol = new THREE.Color('#5e77a8');
 
-  if (mood === 'day') {
-    hemiLight.color.set('#e8f4ff');
-    hemiLight.groundColor.set('#6b7280');
-    hemiLight.intensity = 0.85;
-    sunLight.color.set('#fff6e4');
-    sunLight.intensity = 2.6;
-    sunLight.position.set(-10, 22, 16);
-    balconyBounce.color.set('#eaf4ff');
-    balconyBounce.intensity = 4.0;
-    masterBounce.color.set('#eaf4ff');
-    masterBounce.intensity = 3.2;
-    renderer.toneMappingExposure = 1.12;
-  } else if (mood === 'evening') {
-    hemiLight.color.set('#384d78');
-    hemiLight.groundColor.set('#1e222b');
-    hemiLight.intensity = 0.35;
-    sunLight.color.set('#7a9ad6');
-    sunLight.intensity = 0.35;
-    balconyBounce.color.set('#4c689c');
-    balconyBounce.intensity = 0.8;
-    masterBounce.color.set('#4c689c');
-    masterBounce.intensity = 0.6;
-    renderer.toneMappingExposure = 0.96;
+const hemiSkyDay = new THREE.Color('#b8d4ff');
+const hemiSkyNight = new THREE.Color('#384d78');
+const hemiGroundDay = new THREE.Color('#8c7a6b');
+const hemiGroundNight = new THREE.Color('#1e222b');
+
+const bounceDayCol = new THREE.Color('#e8f2ff');
+const bounceGoldenCol = new THREE.Color('#ffd4a0');
+const bounceNightCol = new THREE.Color('#4c689c');
+
+const timeSlider = document.getElementById('time-slider');
+const timeLabel = document.getElementById('time-label');
+
+function applyTimeOfDay(val0to100) {
+  const v = THREE.MathUtils.clamp(Number(val0to100) || 0, 0, 100);
+  const state = apartment.setTimeOfDay(v);
+
+  // Sun position from physical sky direction
+  sunLight.position.copy(state.sunDir).multiplyScalar(24);
+
+  // Sun color & intensity: morning (0) -> golden hour (58) -> night (100)
+  if (v <= 58) {
+    const t = v / 58;
+    sunLight.color.copy(sunMorningCol).lerp(sunGoldenCol, t);
+    sunLight.intensity = THREE.MathUtils.lerp(2.6, 3.2, t);
   } else {
-    hemiLight.color.set('#ffe7c8');
-    hemiLight.groundColor.set('#4a5568');
-    hemiLight.intensity = 0.65;
-    sunLight.color.set('#ffb870');
-    sunLight.intensity = 2.2;
-    sunLight.position.set(-14, 11, 20);
-    balconyBounce.color.set('#ffd8a8');
-    balconyBounce.intensity = 3.4;
-    masterBounce.color.set('#ffd2a0');
-    masterBounce.intensity = 2.8;
-    renderer.toneMappingExposure = 1.08;
+    const t = (v - 58) / 42;
+    sunLight.color.copy(sunGoldenCol).lerp(sunDuskCol, Math.min(1, t * 1.25));
+    sunLight.intensity = THREE.MathUtils.lerp(3.2, 0.0, Math.pow(t, 1.35));
+  }
+  sunLight.castShadow = sunLight.intensity > 0.05;
+
+  // Hemisphere fill: crisp sky/ground bounce cooling & dimming at night
+  const nightMix = state.nightFactor;
+  hemiLight.color.copy(hemiSkyDay).lerp(hemiSkyNight, nightMix);
+  hemiLight.groundColor.copy(hemiGroundDay).lerp(hemiGroundNight, nightMix);
+  hemiLight.intensity =
+    v <= 58
+      ? THREE.MathUtils.lerp(0.82, 0.6, v / 58)
+      : THREE.MathUtils.lerp(0.6, 0.28, (v - 58) / 42);
+
+  // Window RectAreaLights: crisp daylight -> warm sunset bounce -> soft cool fill at night
+  if (v <= 58) {
+    const t = v / 58;
+    balconyBounce.color.copy(bounceDayCol).lerp(bounceGoldenCol, t);
+    masterBounce.color.copy(bounceDayCol).lerp(bounceGoldenCol, t);
+    balconyBounce.intensity = THREE.MathUtils.lerp(3.8, 3.4, t);
+    masterBounce.intensity = THREE.MathUtils.lerp(3.1, 2.8, t);
+  } else {
+    const t = (v - 58) / 42;
+    balconyBounce.color.copy(bounceGoldenCol).lerp(bounceNightCol, t);
+    masterBounce.color.copy(bounceGoldenCol).lerp(bounceNightCol, t);
+    balconyBounce.intensity = THREE.MathUtils.lerp(3.4, 0.7, t);
+    masterBounce.intensity = THREE.MathUtils.lerp(2.8, 0.55, t);
   }
 
+  // Tone mapping exposure: 1.12 morning -> 1.05 golden hour -> 0.80 night
+  renderer.toneMappingExposure =
+    v <= 58
+      ? THREE.MathUtils.lerp(1.12, 1.05, v / 58)
+      : THREE.MathUtils.lerp(1.05, 0.80, (v - 58) / 42);
+
+  // Sync slider & live label
+  if (timeSlider && Number(timeSlider.value) !== Math.round(v)) {
+    timeSlider.value = String(Math.round(v));
+  }
+  if (timeLabel) {
+    if (v < 35) timeLabel.textContent = 'Morning';
+    else if (v < 70) timeLabel.textContent = 'Golden Hour';
+    else if (v < 86) timeLabel.textContent = 'Blue Hour';
+    else timeLabel.textContent = 'Night';
+  }
+
+  // Sync quick mood buttons
+  lightingMood = v < 38 ? 'day' : v < 78 ? 'sunset' : 'evening';
   document.querySelectorAll('[data-mood]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.mood === mood);
+    btn.classList.toggle('active', btn.dataset.mood === lightingMood);
   });
 }
+
+function setLightingMood(mood) {
+  const presets = { day: 18, sunset: 58, evening: 92 };
+  applyTimeOfDay(presets[mood] ?? 58);
+}
+
+timeSlider?.addEventListener('input', (e) => {
+  applyTimeOfDay(e.target.value);
+});
+
+// ============================================================================
+// WIREFRAME / BLUEPRINT MODE
+// ============================================================================
+function applyWireframeState(on) {
+  scene.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (obj.isSky || obj.constructor?.name === 'Sky' || obj.material?.uniforms?.sunPosition) return;
+    if (Array.isArray(obj.material)) {
+      obj.material.forEach((m) => {
+        if (m && 'wireframe' in m) m.wireframe = on;
+      });
+    } else if (obj.material && 'wireframe' in obj.material) {
+      obj.material.wireframe = on;
+    }
+  });
+}
+
+function toggleWireframe() {
+  wireframeOn = !wireframeOn;
+  applyWireframeState(wireframeOn);
+  document.getElementById('btn-wireframe')?.classList.toggle('active', wireframeOn);
+}
+
+function rebuildApartment() {
+  apartment.rebuild();
+  if (wireframeOn) applyWireframeState(true);
+}
+
+document.getElementById('btn-wireframe')?.addEventListener('click', toggleWireframe);
 
 // ============================================================================
 // VIEW MODES (WALK / DOLLHOUSE) & TELEPORT
@@ -150,15 +228,31 @@ function setViewMode(mode) {
   document.getElementById('btn-mode-dollhouse')?.classList.toggle('active', mode === 'dollhouse');
 }
 
+function startTeleportTween(targetX, targetZ, targetYaw, targetPitch = -0.04) {
+  let endYaw = targetYaw;
+  let diff = endYaw - yaw;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  endYaw = yaw + diff;
+
+  teleportTween = {
+    startPos: playerPos.clone(),
+    endPos: new THREE.Vector3(targetX, EYE_HEIGHT, targetZ),
+    startYaw: yaw,
+    endYaw,
+    startPitch: pitch,
+    endPitch: targetPitch,
+    elapsed: 0,
+    duration: 0.65,
+  };
+}
+
 function teleportToRoom(roomId) {
   const room = ROOMS.find((r) => r.id === roomId);
   if (!room) return;
   stopTour();
   setViewMode('walk');
-  playerPos.set(room.spawn[0], EYE_HEIGHT, room.spawn[2]);
-  yaw = room.yaw;
-  pitch = -0.04;
-  updateCurrentRoom(true);
+  startTeleportTween(room.spawn[0], room.spawn[2], room.yaw, -0.04);
 }
 
 // ============================================================================
@@ -168,6 +262,19 @@ const keys = new Set();
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   keys.add(e.code);
+
+  // Cancel teleport tween immediately if user presses movement keys
+  if (
+    e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' ||
+    e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight'
+  ) {
+    teleportTween = null;
+  }
+
+  // Wireframe / Blueprint toggle shortcut 'T'
+  if (e.code === 'KeyT') {
+    toggleWireframe();
+  }
 
   // Number shortcuts 1-5 for per-room design style
   if (e.key >= '1' && e.key <= '5') {
@@ -185,6 +292,7 @@ let lastMouseY = 0;
 
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
+  teleportTween = null;
   isDragging = true;
   lastMouseX = e.clientX;
   lastMouseY = e.clientY;
@@ -222,6 +330,67 @@ renderer.domElement.addEventListener('wheel', (e) => {
   e.preventDefault();
   orbitDist = Math.max(7.5, Math.min(30, orbitDist + e.deltaY * 0.012));
 }, { passive: false });
+
+// Single-finger touch drag look (Walk) / orbit (Dollhouse)
+let activeTouchId = null;
+let lastTouchX = 0;
+let lastTouchY = 0;
+
+renderer.domElement.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) {
+    activeTouchId = null;
+    return;
+  }
+  e.preventDefault();
+  teleportTween = null;
+  const t = e.touches[0];
+  activeTouchId = t.identifier;
+  lastTouchX = t.clientX;
+  lastTouchY = t.clientY;
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchmove', (e) => {
+  if (activeTouchId === null || e.touches.length !== 1) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const dx = t.clientX - lastTouchX;
+  const dy = t.clientY - lastTouchY;
+  lastTouchX = t.clientX;
+  lastTouchY = t.clientY;
+
+  if (viewMode === 'walk') {
+    yaw -= dx * 0.0052;
+    pitch = Math.max(-1.15, Math.min(1.15, pitch - dy * 0.0052));
+  } else {
+    orbitYaw -= dx * 0.0068;
+    orbitPitch = Math.max(0.28, Math.min(1.48, orbitPitch + dy * 0.0068));
+  }
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchend', () => {
+  activeTouchId = null;
+});
+renderer.domElement.addEventListener('touchcancel', () => {
+  activeTouchId = null;
+});
+
+// Collapsible Design & Map panel (default collapsed on mobile <= 900px)
+const designPanel = document.querySelector('.design-panel');
+const minimapCard = document.querySelector('.minimap-card');
+const panelToggleBtn = document.getElementById('btn-panel-toggle');
+let panelCollapsed = window.innerWidth <= 900;
+
+function syncPanelCollapsed() {
+  designPanel?.classList.toggle('collapsed', panelCollapsed);
+  minimapCard?.classList.toggle('collapsed', panelCollapsed);
+  panelToggleBtn?.classList.toggle('active', !panelCollapsed);
+}
+
+panelToggleBtn?.addEventListener('click', () => {
+  panelCollapsed = !panelCollapsed;
+  syncPanelCollapsed();
+});
+syncPanelCollapsed();
 
 const fpsBtn = document.getElementById('btn-fps-lock');
 fpsBtn?.addEventListener('click', () => {
@@ -267,7 +436,7 @@ function collides(x, z) {
 // ============================================================================
 function applyStyleToRoom(roomId, styleId) {
   roomStyles[roomId] = styleId;
-  apartment.rebuild();
+  rebuildApartment();
   renderStylePanel();
 }
 
@@ -333,7 +502,7 @@ if (chipsWrap) {
 document.getElementById('btn-apply-all')?.addEventListener('click', () => {
   const activeId = roomStyles[currentRoom] || 'minimalist';
   ROOMS.forEach((r) => (roomStyles[r.id] = activeId));
-  apartment.rebuild();
+  rebuildApartment();
   renderStylePanel();
 });
 
@@ -341,7 +510,7 @@ document.getElementById('btn-mix-designs')?.addEventListener('click', () => {
   ROOMS.forEach((r, idx) => {
     roomStyles[r.id] = STYLES[idx % STYLES.length].id;
   });
-  apartment.rebuild();
+  rebuildApartment();
   renderStylePanel();
 });
 
@@ -437,8 +606,7 @@ minimap?.addEventListener('click', (e) => {
   if (!collides(wx, wz)) {
     stopTour();
     setViewMode('walk');
-    playerPos.set(wx, EYE_HEIGHT, wz);
-    updateCurrentRoom(true);
+    startTeleportTween(wx, wz, yaw, -0.04);
   }
 });
 
@@ -486,6 +654,7 @@ function stopTour() {
 }
 
 btnTourPlay?.addEventListener('click', () => {
+  teleportTween = null;
   if (!tourPlaying && viewMode !== 'walk') setViewMode('walk');
   tourPlaying = !tourPlaying;
   if (tourPlaying && tourT >= 0.995) tourT = 0;
@@ -498,6 +667,7 @@ btnTourSpeed?.addEventListener('click', () => {
 });
 
 tourScrubber?.addEventListener('click', (e) => {
+  teleportTween = null;
   const rect = tourScrubber.getBoundingClientRect();
   tourT = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
   if (tourFill) tourFill.style.width = `${(tourT * 100).toFixed(1)}%`;
@@ -570,7 +740,22 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
 
   if (viewMode === 'walk') {
-    if (tourPlaying) {
+    if (teleportTween) {
+      teleportTween.elapsed += dt;
+      const rawT = Math.min(1, teleportTween.elapsed / teleportTween.duration);
+      // Smooth cubic ease-in-out
+      const ease = rawT < 0.5
+        ? 4 * rawT * rawT * rawT
+        : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+      playerPos.lerpVectors(teleportTween.startPos, teleportTween.endPos, ease);
+      yaw = THREE.MathUtils.lerp(teleportTween.startYaw, teleportTween.endYaw, ease);
+      pitch = THREE.MathUtils.lerp(teleportTween.startPitch, teleportTween.endPitch, ease);
+      bobPhase = 0;
+      if (rawT >= 1) {
+        teleportTween = null;
+        updateCurrentRoom(true);
+      }
+    } else if (tourPlaying) {
       tourT += (dt / TOUR_BASE_DURATION) * tourSpeeds[tourSpeedIdx];
       if (tourT >= 1) {
         tourT = 1;

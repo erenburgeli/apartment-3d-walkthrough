@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 import { createLivingModels } from './models-living.js';
 import { createRoomModels } from './models-rooms.js';
 
@@ -10,13 +11,19 @@ export function createApartment(scene, TEX, getStyle) {
 
   // Shared PBR materials
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: '#dceef6',
+    color: '#e8f6f8',
+    metalness: 0.0,
+    roughness: 0.05,
+    transmission: 0.9,
+    thickness: 0.1,
+    ior: 1.5,
+    reflectivity: 0.55,
+    clearcoat: 0.2,
+    clearcoatRoughness: 0.08,
+    attenuationColor: new THREE.Color('#c8ebe5'),
+    attenuationDistance: 2.5,
     transparent: true,
-    opacity: 0.28,
-    roughness: 0.06,
-    metalness: 0.08,
-    transmission: 0.15,
-    depthWrite: false,
+    side: THREE.DoubleSide,
   });
 
   const frostedGlassMat = new THREE.MeshPhysicalMaterial({
@@ -129,30 +136,25 @@ export function createApartment(scene, TEX, getStyle) {
   const roomModels = createRoomModels(TEX, ctx, livingModels);
 
   // =========================================================================
-  // PERMANENT EXTERIOR: Sky Dome, Sunset Sun Orb, Tel Aviv 3D City Skyline
+  // PERMANENT EXTERIOR: Physical Sky Shader, Tel Aviv 3D City Skyline
   // =========================================================================
   const exteriorGroup = new THREE.Group();
   scene.add(exteriorGroup);
 
-  const skyMat = new THREE.MeshBasicMaterial({
-    map: TEX.sky_sunset,
-    side: THREE.BackSide,
-    depthWrite: false,
-  });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(85, 36, 24), skyMat);
-  exteriorGroup.add(skyDome);
-
-  // Glowing sunset sun orb outside North-West facade
-  const sunOrbMat = new THREE.MeshBasicMaterial({ color: '#ffe5a8' });
-  const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(3.2, 24, 20), sunOrbMat);
-  sunOrb.position.set(-28, 12, 52);
-  exteriorGroup.add(sunOrb);
+  const sky = new Sky();
+  sky.scale.setScalar(450);
+  exteriorGroup.add(sky);
 
   // Distant Tel Aviv city skyline towers outside North (+Z) and West (-X)
   const skylineGroup = new THREE.Group();
   exteriorGroup.add(skylineGroup);
 
-  const towerWindowMats = [];
+  const skylineWindowMats = [];
+  const interiorLights = [];
+  const interiorGlowMats = [];
+  const warmNightColor = new THREE.Color('#ffaa55');
+  let timeOfDayValue = 58;
+
   function buildSkyline() {
     const towerBaseCols = ['#2a3140', '#333b4d', '#242b38', '#3c4354', '#2e3442'];
     const placements = [
@@ -176,12 +178,17 @@ export function createApartment(scene, TEX, getStyle) {
       skylineGroup.add(tower);
 
       // Warm lit horizontal window strips
-      const winMat = new THREE.MeshBasicMaterial({
-        color: idx % 3 === 0 ? '#ffd894' : '#ffe6b8',
+      const winCol = idx % 3 === 0 ? '#ffd894' : '#ffe6b8';
+      const winMat = new THREE.MeshStandardMaterial({
+        color: winCol,
+        emissive: winCol,
+        emissiveIntensity: 1.0,
+        roughness: 0.35,
+        metalness: 0.1,
         transparent: true,
         opacity: 0.75,
       });
-      towerWindowMats.push(winMat);
+      skylineWindowMats.push(winMat);
       const floors = Math.floor(h / 2.6);
       for (let f = 2; f < floors; f += 2) {
         const wy = f * 2.4 - 14;
@@ -203,26 +210,60 @@ export function createApartment(scene, TEX, getStyle) {
   }
   buildSkyline();
 
-  function setSkyMood(mood) {
-    if (mood === 'day') {
-      skyMat.map = TEX.sky_day;
-      sunOrb.visible = true;
-      sunOrbMat.color.set('#fff9e0');
-      sunOrb.position.set(-18, 34, 48);
-      towerWindowMats.forEach((m) => (m.opacity = 0.18));
-    } else if (mood === 'evening') {
-      skyMat.map = TEX.sky_night;
-      sunOrb.visible = false;
-      towerWindowMats.forEach((m) => (m.opacity = 0.92));
-    } else {
-      skyMat.map = TEX.sky_sunset;
-      sunOrb.visible = true;
-      sunOrbMat.color.set('#ffe5a8');
-      sunOrb.position.set(-28, 12, 52);
-      towerWindowMats.forEach((m) => (m.opacity = 0.72));
+  function setTimeOfDay(val0to100) {
+    const v = THREE.MathUtils.clamp(Number(val0to100) || 0, 0, 100);
+    timeOfDayValue = v;
+
+    // 0 = Morning (45°), 58 = Golden Hour (12°), 100 = Blue Hour / Night (-6°)
+    const elevation =
+      v <= 58
+        ? THREE.MathUtils.lerp(45, 12, v / 58)
+        : THREE.MathUtils.lerp(12, -6, (v - 58) / 42);
+
+    const azimuth = THREE.MathUtils.lerp(-145, -35, v / 100);
+    const phi = THREE.MathUtils.degToRad(90 - elevation);
+    const theta = THREE.MathUtils.degToRad(azimuth);
+    const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+
+    const nightFactor = THREE.MathUtils.smoothstep(v, 45, 95);
+    const goldenFactor = Math.exp(-Math.pow((v - 58) / 22, 2));
+
+    const uniforms = sky.material.uniforms;
+    uniforms['sunPosition'].value.copy(sunDir);
+    uniforms['turbidity'].value = THREE.MathUtils.lerp(3.5, 4.0, nightFactor) + goldenFactor * 6.0;
+    uniforms['rayleigh'].value = THREE.MathUtils.lerp(1.4, 0.55, nightFactor) + goldenFactor * 2.0;
+    uniforms['mieCoefficient'].value = THREE.MathUtils.lerp(0.004, 0.002, nightFactor) + goldenFactor * 0.005;
+    uniforms['mieDirectionalG'].value = THREE.MathUtils.lerp(0.78, 0.74, nightFactor) + goldenFactor * 0.1;
+
+    // Ramp up warm interior PointLights (#ffaa55 / 2700K) from dusk into night
+    const lightMult = THREE.MathUtils.lerp(0.65, 2.1, nightFactor);
+    for (const item of interiorLights) {
+      item.light.intensity = item.baseIntensity * lightMult;
+      item.light.color.copy(item.baseColor).lerp(warmNightColor, nightFactor * 0.75);
     }
-    skyMat.needsUpdate = true;
+
+    // Ramp up recessed ceiling fixture emissives
+    const glowIntensity = THREE.MathUtils.lerp(0.9, 2.8, nightFactor);
+    for (const mat of interiorGlowMats) {
+      mat.emissiveIntensity = glowIntensity;
+    }
+
+    // Ramp up Tel Aviv skyline lit windows
+    const winEmissive = THREE.MathUtils.lerp(0.15, 2.2, nightFactor);
+    const winOpacity = THREE.MathUtils.lerp(0.18, 0.95, nightFactor);
+    for (const mat of skylineWindowMats) {
+      mat.emissiveIntensity = winEmissive;
+      mat.opacity = winOpacity;
+    }
+
+    return { sunDir, nightFactor, elevation, v };
   }
+
+  function setSkyMood(mood) {
+    return setTimeOfDay(mood === 'day' ? 18 : mood === 'night' || mood === 'evening' ? 92 : 58);
+  }
+
+  setTimeOfDay(timeOfDayValue);
 
   // =========================================================================
   // WALL & FLOOR BUILDERS
@@ -409,19 +450,22 @@ export function createApartment(scene, TEX, getStyle) {
   }
 
   function addCeilingFixture(x, z, style, intensity = 0.72, distance = 6.5) {
+    const baseColor = new THREE.Color(style.lightColor || '#fff2d8');
     const glowMat = new THREE.MeshStandardMaterial({
       color: '#fff8ea',
-      emissive: style.lightColor || '#fff2d8',
+      emissive: baseColor,
       emissiveIntensity: 1.5,
       roughness: 0.25,
     });
+    interiorGlowMats.push(glowMat);
     const trimMat = ctx.matStd('#e8e6e1', 0.4, 0.2);
     ctx.addCyl(0.085, 0.085, 0.018, 18, trimMat, x, H - 0.01, z, ctx.ceilingGroup);
     ctx.addCyl(0.068, 0.068, 0.01, 16, glowMat, x, H - 0.02, z, ctx.ceilingGroup);
 
-    const pt = new THREE.PointLight(style.lightColor || '#fff2d8', intensity, distance, 1.8);
+    const pt = new THREE.PointLight(baseColor, intensity, distance, 1.8);
     pt.position.set(x, H - 0.22, z);
     ctx.aptGroup.add(pt);
+    interiorLights.push({ light: pt, baseIntensity: intensity, baseColor });
   }
 
   function disposeGroup(group) {
@@ -463,6 +507,8 @@ export function createApartment(scene, TEX, getStyle) {
     scene.add(ctx.aptGroup);
     scene.add(ctx.ceilingGroup);
     colliders.length = 0;
+    interiorLights.length = 0;
+    interiorGlowMats.length = 0;
 
     const sLiving = getStyle('living');
     const sBalcony = getStyle('balcony');
@@ -652,11 +698,15 @@ export function createApartment(scene, TEX, getStyle) {
     roomModels.buildHomeOffice(sOffice);
     roomModels.buildPlayroom(sPlay);
     roomModels.buildMainBathroomAndLaundry(sBath);
+
+    // Re-apply current time of day so style switches preserve lighting & mood
+    setTimeOfDay(timeOfDayValue);
   }
 
   return {
     rebuild,
     setSkyMood,
+    setTimeOfDay,
     getColliders: () => colliders,
     getCeilingGroup: () => ctx.ceilingGroup,
   };
