@@ -52,20 +52,71 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
+    /* Global Hide/Show UI Pill */
+    #btn-hide-ui {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(16, 19, 26, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    #btn-hide-ui:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    body.hud-hidden #btn-hide-ui {
+      background: var(--accent);
+      color: #16181f;
+      border-color: var(--accent);
+    }
+
+    body.hud-hidden .top-bar,
+    body.hud-hidden .side-panel,
+    body.hud-hidden .design-panel,
+    body.hud-hidden .minimap-card,
+    body.hud-hidden .bottom-dock,
+    body.hud-hidden .controls-hint,
+    body.hud-hidden .touch-pad {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+
     /* Top Bar */
     .top-bar {
       position: fixed;
       top: 14px;
       left: 14px;
-      right: 14px;
+      right: 98px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       z-index: 10;
       pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
     }
     .top-bar > * { pointer-events: auto; }
+    .top-bar-toggles {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      flex-shrink: 0;
+    }
+    #btn-dock-toggle {
+      display: none;
+    }
 
     .brand-badge {
       padding: 10px 14px;
@@ -174,7 +225,14 @@
       letter-spacing: 0.08em;
       color: var(--muted);
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-close-btn {
+      display: none;
+      padding: 4px 9px;
+      font-size: 11px;
     }
     #style-list {
       display: flex;
@@ -276,9 +334,16 @@
       gap: 10px;
       padding: 8px 12px;
       z-index: 10;
+      transition: transform 0.22s ease, opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .bottom-dock.collapsed {
+      transform: translateY(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
     }
 
-    #room-chips {
+    #room-chips,
+    .room-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
@@ -333,28 +398,123 @@
       z-index: 9;
     }
 
+    /* Touch Walk Pad (coarse pointer / touch phones <= 900px in Walk mode) */
+    .touch-pad {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 14px;
+      z-index: 15;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(2, 42px);
+      gap: 6px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(16, 19, 26, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      touch-action: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    .touch-pad.hidden {
+      display: none !important;
+    }
+    .touch-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 15px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .touch-btn.pressed,
+    .touch-btn:active {
+      background: var(--accent);
+      color: #16181f;
+      border-color: var(--accent);
+    }
+    .touch-btn[data-key="KeyW"] { grid-column: 2; grid-row: 1; }
+    .touch-btn[data-key="KeyA"] { grid-column: 1; grid-row: 2; }
+    .touch-btn[data-key="KeyS"] { grid-column: 2; grid-row: 2; }
+    .touch-btn[data-key="KeyD"] { grid-column: 3; grid-row: 2; }
+
+    @media (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (hover: none) {
+      .touch-pad {
+        display: grid;
+      }
+    }
+
     @media (max-width: 900px) {
       .top-bar {
-        top: 8px;
-        left: 8px;
-        right: 8px;
-        flex-direction: column;
-        align-items: stretch;
+        top: 10px;
+        left: 10px;
+        right: 92px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
         gap: 6px;
       }
       .brand-badge {
         padding: 6px 10px;
-        gap: 8px;
+        gap: 7px;
+        min-width: 0;
+        flex: 0 1 auto;
+      }
+      .brand-badge > div {
+        min-width: 0;
+      }
+      .room-label {
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 110px;
+      }
+      .room-sub {
+        display: none;
+      }
+      .top-bar-toggles {
+        padding: 4px 5px;
+        gap: 5px;
+      }
+      .top-bar-toggles .btn {
+        padding: 5px 9px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      #btn-dock-toggle {
+        display: inline-flex;
       }
       .top-controls {
-        padding: 5px 6px;
-        gap: 5px;
+        display: none;
+        position: fixed;
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        z-index: 25;
+        padding: 6px 8px;
+        gap: 6px;
         overflow-x: auto;
         flex-wrap: nowrap;
         -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .top-controls::-webkit-scrollbar {
+        display: none;
+      }
+      body.mobile-panel-open .top-controls {
+        display: flex;
       }
       .top-controls .btn {
-        padding: 5px 8px;
+        padding: 5px 9px;
         font-size: 11px;
         white-space: nowrap;
         flex-shrink: 0;
@@ -371,46 +531,58 @@
         min-width: 60px;
       }
       .design-panel {
-        top: 104px;
-        right: 8px;
-        width: min(270px, calc(100vw - 16px));
-        max-height: calc(100vh - 180px);
+        top: 62px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-height: 62vh;
+        overflow-y: auto;
         padding: 10px;
+        z-index: 25;
       }
-      .minimap-card {
-        bottom: 66px;
-        left: 8px;
-        padding: 7px;
-        transition: transform 0.22s ease, opacity 0.22s ease;
-      }
-      .minimap-card.collapsed {
-        transform: translateX(calc(-100% - 24px));
+      .design-panel.collapsed {
+        transform: translateY(-16px);
         opacity: 0;
         pointer-events: none;
       }
-      #minimap-canvas {
-        width: 150px;
-        height: 136px;
+      .panel-close-btn {
+        display: inline-flex;
+      }
+      .panel-keys-hint {
+        display: none;
+      }
+      .minimap-card {
+        display: none;
       }
       .bottom-dock {
-        bottom: 8px;
-        left: 8px;
-        right: 8px;
-        padding: 6px 8px;
-        gap: 6px;
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        padding: 8px 10px;
+        gap: 8px;
         flex-direction: column;
         align-items: stretch;
+        z-index: 25;
       }
-      #room-chips {
+      #room-chips,
+      .room-chips {
+        display: flex;
         flex-wrap: nowrap;
         overflow-x: auto;
+        gap: 6px;
+        width: 100%;
         -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
         padding-bottom: 2px;
+      }
+      #room-chips::-webkit-scrollbar,
+      .room-chips::-webkit-scrollbar {
+        display: none;
       }
       .room-chip {
         white-space: nowrap;
-        flex-shrink: 0;
-        padding: 4px 8px;
+        flex: 0 0 auto;
+        padding: 5px 10px;
         font-size: 11px;
       }
       .tour-controls {
@@ -428,11 +600,19 @@
       .controls-hint {
         display: none;
       }
+      body.mobile-panel-open .touch-pad,
+      body.mobile-dock-open .touch-pad {
+        opacity: 0;
+        pointer-events: none;
+      }
     }
   </style>
 </head>
 <body>
   <div id="canvas-wrap"></div>
+
+  <!-- Global Hide / Show UI Toggle -->
+  <button id="btn-hide-ui" type="button" title="Toggle UI (H)">Hide UI</button>
 
   <!-- Top HUD -->
   <header class="top-bar">
@@ -457,16 +637,20 @@
         <input id="time-slider" type="range" min="0" max="100" value="58" />
         <span id="time-label">Golden Hour</span>
       </div>
-      <span class="sep"></span>
-      <button class="btn" id="btn-panel-toggle" type="button">Design &amp; Map</button>
+    </div>
+
+    <div class="glass top-bar-toggles">
+      <button class="btn" id="btn-panel-toggle" type="button">Menu</button>
+      <button class="btn" id="btn-dock-toggle" type="button">Rooms</button>
     </div>
   </header>
 
   <!-- Per-Room Design Switcher -->
-  <aside class="glass design-panel">
+  <aside class="glass design-panel side-panel">
     <div class="panel-title">
       <span>Room Design</span>
-      <span>Keys 1–5</span>
+      <span class="panel-keys-hint">Keys 1–5</span>
+      <button class="btn panel-close-btn" id="btn-panel-close" type="button">✕ Close</button>
     </div>
     <div id="style-list"></div>
     <div class="panel-actions">
@@ -481,11 +665,19 @@
     <canvas id="minimap-canvas" width="210" height="190"></canvas>
   </div>
 
-  <div class="glass controls-hint">WASD / Arrows to walk · Shift to sprint · Drag or FPS Lock to look · T Wireframe</div>
+  <!-- Touch Walk Pad (shown only on touch phones <= 900px in Walk mode) -->
+  <div class="touch-pad" id="touch-pad" aria-label="Touch walk controls">
+    <button class="touch-btn" type="button" data-key="KeyW" aria-label="Walk Forward">▲</button>
+    <button class="touch-btn" type="button" data-key="KeyA" aria-label="Walk Left">◀</button>
+    <button class="touch-btn" type="button" data-key="KeyS" aria-label="Walk Back">▼</button>
+    <button class="touch-btn" type="button" data-key="KeyD" aria-label="Walk Right">▶</button>
+  </div>
+
+  <div class="glass controls-hint">WASD / Arrows to walk · Shift to sprint · Drag or FPS Lock to look · T Wireframe · H Hide UI</div>
 
   <!-- Bottom Room Teleport & Auto-Tour Dock -->
   <footer class="glass bottom-dock">
-    <div id="room-chips"></div>
+    <div id="room-chips" class="room-chips"></div>
     <div class="tour-controls">
       <button class="btn" id="btn-tour-play" type="button">Play Tour</button>
       <button class="btn" id="btn-tour-speed" type="button">1x</button>

@@ -226,6 +226,7 @@ function setViewMode(mode) {
   }
   document.getElementById('btn-mode-walk')?.classList.toggle('active', mode === 'walk');
   document.getElementById('btn-mode-dollhouse')?.classList.toggle('active', mode === 'dollhouse');
+  document.getElementById('touch-pad')?.classList.toggle('hidden', mode !== 'walk');
 }
 
 function startTeleportTween(targetX, targetZ, targetYaw, targetPitch = -0.04) {
@@ -274,6 +275,11 @@ window.addEventListener('keydown', (e) => {
   // Wireframe / Blueprint toggle shortcut 'T'
   if (e.code === 'KeyT') {
     toggleWireframe();
+  }
+
+  // Global Hide / Show UI shortcut 'H'
+  if (e.code === 'KeyH') {
+    toggleHudHidden();
   }
 
   // Number shortcuts 1-5 for per-room design style
@@ -374,23 +380,77 @@ renderer.domElement.addEventListener('touchcancel', () => {
   activeTouchId = null;
 });
 
-// Collapsible Design & Map panel (default collapsed on mobile <= 900px)
+// Global Hide / Show UI toggle (works on phone & desktop, shortcut 'H')
+const hideUiBtn = document.getElementById('btn-hide-ui');
+function toggleHudHidden() {
+  const hidden = document.body.classList.toggle('hud-hidden');
+  if (hideUiBtn) hideUiBtn.textContent = hidden ? 'Show UI' : 'Hide UI';
+}
+hideUiBtn?.addEventListener('click', toggleHudHidden);
+
+// Collapsible Design panel & Bottom Dock (both default collapsed on mobile <= 900px)
 const designPanel = document.querySelector('.design-panel');
 const minimapCard = document.querySelector('.minimap-card');
+const bottomDock = document.querySelector('.bottom-dock');
 const panelToggleBtn = document.getElementById('btn-panel-toggle');
-let panelCollapsed = window.innerWidth <= 900;
+const panelCloseBtn = document.getElementById('btn-panel-close');
+const dockToggleBtn = document.getElementById('btn-dock-toggle');
 
-function syncPanelCollapsed() {
+let panelCollapsed = window.innerWidth <= 900;
+let dockCollapsed = window.innerWidth <= 900;
+
+function syncPanelAndDock() {
+  const isMobile = window.innerWidth <= 900;
   designPanel?.classList.toggle('collapsed', panelCollapsed);
   minimapCard?.classList.toggle('collapsed', panelCollapsed);
+  bottomDock?.classList.toggle('collapsed', dockCollapsed);
   panelToggleBtn?.classList.toggle('active', !panelCollapsed);
+  dockToggleBtn?.classList.toggle('active', !dockCollapsed);
+  document.body.classList.toggle('mobile-panel-open', isMobile && !panelCollapsed);
+  document.body.classList.toggle('mobile-dock-open', isMobile && !dockCollapsed);
 }
 
 panelToggleBtn?.addEventListener('click', () => {
   panelCollapsed = !panelCollapsed;
-  syncPanelCollapsed();
+  if (!panelCollapsed && window.innerWidth <= 900) {
+    dockCollapsed = true;
+  }
+  syncPanelAndDock();
 });
-syncPanelCollapsed();
+
+panelCloseBtn?.addEventListener('click', () => {
+  panelCollapsed = true;
+  syncPanelAndDock();
+});
+
+dockToggleBtn?.addEventListener('click', () => {
+  dockCollapsed = !dockCollapsed;
+  if (!dockCollapsed && window.innerWidth <= 900) {
+    panelCollapsed = true;
+  }
+  syncPanelAndDock();
+});
+
+syncPanelAndDock();
+
+// Touch Walk Pad (coarse pointer / touch screens <= 900px in Walk mode)
+document.querySelectorAll('.touch-btn[data-key]').forEach((btn) => {
+  const code = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    teleportTween = null;
+    keys.add(code);
+    btn.classList.add('pressed');
+  };
+  const release = () => {
+    keys.delete(code);
+    btn.classList.remove('pressed');
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+});
 
 const fpsBtn = document.getElementById('btn-fps-lock');
 fpsBtn?.addEventListener('click', () => {
