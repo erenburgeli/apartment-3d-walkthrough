@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { STYLES, STYLE_MAP, ROOMS, detectRoom } from './styles.js';
-import { createTextures } from './textures.js';
-import { createApartment } from './apartment.js';
+import { STYLES, STYLE_MAP, ROOMS, detectRoom } from './styles.js?v=20261219b';
+import { createTextures } from './textures.js?v=20261219b';
+import { createApartment } from './apartment.js?v=20261219b';
 
 // ============================================================================
 // RENDERER, SCENE, CAMERA & LIGHTING SETUP

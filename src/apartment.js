@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { createLivingModels } from './models-living.js';
-import { createLivingCoreModels } from './models-balcony-living.js';
-import { createKitchenModels } from './models-kitchen.js';
-import { createBedroomModels } from './models-bedrooms.js';
-import { createBathOfficeModels } from './models-bath-office.js';
+import { createLivingModels } from './models-living.js?v=20261219b';
+import { createLivingCoreModels } from './models-balcony-living.js?v=20261219b';
+import { createKitchenModels } from './models-kitchen.js?v=20261219b';
+import { createBedroomModels } from './models-bedrooms.js?v=20261219b';
+import { createBathOfficeModels } from './models-bath-office.js?v=20261219b';
 
 export function createApartment(scene, TEX, getStyle) {
   const H = 2.80;
