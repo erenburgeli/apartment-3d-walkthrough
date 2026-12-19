@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { createLivingModels } from './models-living.js?v=20261219d';
-import { createLivingCoreModels } from './models-balcony-living.js?v=20261219d';
-import { createKitchenModels } from './models-kitchen.js?v=20261219d';
-import { createBedroomModels } from './models-bedrooms.js?v=20261219d';
-import { createBathOfficeModels } from './models-bath-office.js?v=20261219d';
+import { FOOTPRINT } from './styles.js?v=20261219e';
+import { createLivingModels } from './models-living.js?v=20261219e';
+import { createLivingCoreModels } from './models-balcony-living.js?v=20261219e';
+import { createKitchenModels } from './models-kitchen.js?v=20261219e';
+import { createBedroomModels } from './models-bedrooms.js?v=20261219e';
+import { createBathOfficeModels } from './models-bath-office.js?v=20261219e';
 
 export function createApartment(scene, TEX, getStyle) {
   const H = 2.80;
@@ -62,9 +63,14 @@ export function createApartment(scene, TEX, getStyle) {
     color: '#fbfaf7',
     roughness: 0.88,
     metalness: 0,
-    transmission: 0.28,
+    sheen: 0.35,
+    sheenColor: '#fff9ef',
+    sheenRoughness: 0.92,
+    bumpMap: TEX.fabric_bump || null,
+    bumpScale: 0.001,
+    depthWrite: false,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.72,
     side: THREE.DoubleSide,
   });
 
@@ -230,8 +236,8 @@ export function createApartment(scene, TEX, getStyle) {
     const roofMat = matStd('#c5c8ce', 0.78, 0.1);
     const towers = [
       // North (+Z) Ramat Gan / Tel Aviv skyline
-      [48, 62, 12, 42, 11], [32, 72, 14, 58, 13], [15, 66, 11, 46, 11], [-2, 76, 15, 68, 14],
-      [-20, 68, 12, 50, 12], [-38, 74, 14, 60, 13], [-56, 66, 11, 40, 11], [6, 92, 16, 78, 15], [-30, 90, 14, 72, 14],
+      [48, 62, 12, 42, 11], [32, 72, 14, 58, 13], [15, 66, 11, 46, 11], [-8, 76, 11, 68, 14],
+      [-20, 68, 12, 50, 12], [-38, 74, 14, 60, 13], [-56, 66, 11, 40, 11], [18, 92, 16, 78, 15], [-30, 90, 14, 72, 14],
       // East (+X) skyline
       [58, 42, 12, 52, 13], [64, 22, 13, 62, 14], [56, 2, 11, 44, 12], [66, -18, 14, 56, 13],
       [54, -36, 11, 38, 11], [78, 12, 15, 70, 15],
@@ -273,8 +279,8 @@ export function createApartment(scene, TEX, getStyle) {
       ? THREE.MathUtils.lerp(45, 12, v / 58)
       : THREE.MathUtils.lerp(12, -6, (v - 58) / 42);
     const azimuth = v <= 58
-      ? THREE.MathUtils.lerp(115, -32, v / 58)
-      : THREE.MathUtils.lerp(-32, -58, (v - 58) / 42);
+      ? THREE.MathUtils.lerp(115, 0, v / 58)
+      : THREE.MathUtils.lerp(0, -28, (v - 58) / 42);
 
     const phi = THREE.MathUtils.degToRad(90 - elevation);
     const theta = THREE.MathUtils.degToRad(azimuth);
@@ -311,6 +317,7 @@ export function createApartment(scene, TEX, getStyle) {
   let ceilingGroup = null;
   let ceilingVisible = true;
   let colliders = [];
+  const generatedMaps = new Set();
 
   const disposeGroup = (group) => {
     if (!group) return;
@@ -328,38 +335,27 @@ export function createApartment(scene, TEX, getStyle) {
       new THREE.Vector3(Math.max(x0, x1), y1, Math.max(z0, z1))
     ));
   };
+  ctx.addCollider = addCollider;
+  // Measure the placed model, excluding contact-shadow planes and high accessories.
+  ctx.block = (group) => {
+    group.updateWorldMatrix(true, true);
+    const bounds = new THREE.Box3(), part = new THREE.Box3();
+    group.traverse((mesh) => {
+      if (!mesh.isMesh || (mesh.material?.map === aoMat.map && mesh.material?.isMeshBasicMaterial)) return;
+      part.setFromObject(mesh, true);
+      if (part.min.y < 1.75) bounds.union(part);
+    });
+    if (!bounds.isEmpty()) colliders.push(bounds);
+  };
 
   const tileTex = (tex, w, d, scale = 1.2) => {
     if (!tex) return null;
     const t = tex.clone();
+    generatedMaps.add(t);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(Math.max(1, w / scale), Math.max(1, d / scale));
     t.needsUpdate = true;
     return t;
-  };
-
-  const placeSharedHelper = (fn, vals) => {
-    if (typeof fn !== 'function') return null;
-    const m = fn.toString().match(/\(([^)]*)\)/);
-    const raw = m ? m[1].trim() : '';
-    let res = null;
-    if (raw.startsWith('{')) {
-      res = fn(vals);
-    } else {
-      const params = raw.split(',').map((s) => s.split('=')[0].trim().replace(/^\.\.\./, '')).filter(Boolean);
-      const args = params.map((p) => {
-        if (p in vals) return vals[p];
-        if (p === 'width') return vals.w;
-        if (p === 'height') return vals.h;
-        if (p === 'rotY' || p === 'rot' || p === 'angle') return vals.ry;
-        return undefined;
-      });
-      res = fn(...args);
-    }
-    if (res && res.isObject3D && !res.parent) {
-      ctx.place(res, vals.x || 0, vals.y || 0, vals.z || 0, vals.ry || 0);
-    }
-    return res;
   };
 
   // --- 5. WALL BUILDER & ARCHITECTURAL HELPERS ---
@@ -406,13 +402,16 @@ export function createApartment(scene, TEX, getStyle) {
         const fMat = op.frameMat || frameMat;
         addSeg(o0, o0 + 0.045, 0, dh, fMat, WALL_T + 0.03, false);
         addSeg(o1 - 0.045, o1, 0, dh, fMat, WALL_T + 0.03, false);
+        addWallCol(o0, o0 + 0.045);
+        addWallCol(o1 - 0.045, o1);
         addSeg(o0, o1, dh - 0.045, dh + 0.02, fMat, WALL_T + 0.03, false);
 
         if (op.solid) {
           addSeg(o0 + 0.045, o1 - 0.045, 0.01, dh - 0.045, op.doorMat || frameMat, 0.06, true);
           const hx = op.pos - (op.w / 2 - 0.14);
           if (isZ) {
-            ctx.addBox(0.11, 0.025, 0.12, chromeMat, hx, 1.02, fixed + 0.05);
+            ctx.addCyl(0.017, 0.017, 0.064, 24, chromeMat, hx, 1.02, fixed + 0.068).rotation.x = Math.PI / 2;
+            ctx.addRBox(0.14, 0.019, 0.024, 0.008, 3, chromeMat, hx + 0.051, 1.02, fixed + 0.099);
             const peep = ctx.addCyl(0.013, 0.013, 0.024, 16, chromeMat, op.pos, 1.56, fixed + 0.032);
             peep.rotation.x = Math.PI / 2;
           } else {
@@ -435,14 +434,9 @@ export function createApartment(scene, TEX, getStyle) {
         addSeg(o0 + 0.04, o1 - 0.04, sill + 0.02, top - 0.04, op.frosted ? frostedGlassMat : glassMat, 0.018, false);
 
         if (op.blind === 'zebra') {
-          const bMat = matStd('#f5f3ee', 0.82, 0, TEX?.zebra_blind ? { map: TEX.zebra_blind } : {});
+          const bMat = matStd('#ffffff', 0.82, 0, { map: TEX.zebra_blind, transparent: true, depthWrite: false });
           addSeg(o0 + 0.03, o1 - 0.03, top - 0.09, top - 0.01, frameMat, WALL_T + 0.04, false);
-          addSeg(o0 + 0.04, o1 - 0.04, sill + (top - sill) * 0.45, top - 0.08, bMat, 0.015, false);
-        } else if (op.blind === 'roman') {
-          const rMat = matStd('#faf8f3', 0.9, 0);
-          addSeg(o0 + 0.02, o1 - 0.02, top - 0.36, top - 0.02, rMat, WALL_T + 0.05, false);
-          addSeg(o0 + 0.02, o1 - 0.02, top - 0.25, top - 0.235, trimMat, WALL_T + 0.06, false);
-          addSeg(o0 + 0.02, o1 - 0.02, top - 0.14, top - 0.125, trimMat, WALL_T + 0.06, false);
+          addSeg(o0 + 0.04, o1 - 0.04, sill + (top - sill) * 0.45, top - 0.08, bMat, 0.004, false).position.x -= 0.07;
         }
         addWallCol(o0, o1);
       }
@@ -461,6 +455,8 @@ export function createApartment(scene, TEX, getStyle) {
     if (ceilingGroup) ceilingVisible = ceilingGroup.visible;
     disposeGroup(aptGroup);
     disposeGroup(ceilingGroup);
+    generatedMaps.forEach(t => t.dispose());
+    generatedMaps.clear();
 
     aptGroup = new THREE.Group();
     ceilingGroup = new THREE.Group();
@@ -480,14 +476,26 @@ export function createApartment(scene, TEX, getStyle) {
     const ceilMat = matStd(style?.ceiling || '#fafafa', 0.9, 0);
     const trimMat = matStd(style?.trim || '#f8f7f4', 0.48, 0.04);
     const aluMat = matStd('#d3d7dc', 0.32, 0.74);
-    const darkStoneMat = matStd('#595c60', 0.85, 0.05, TEX?.dark_stone_facade ? { map: tileTex(TEX.dark_stone_facade, 1.4, H, 1.4) } : {});
-    const bathTileMat = matStd('#f7f9fa', 0.14, 0.06, TEX?.bath_tile ? { map: tileTex(TEX.bath_tile, 2.6, H, 0.9) } : {});
+    const darkStoneMat = matStd('#ffffff', 0.85, 0, { map: tileTex(TEX.dark_stone_facade, 1.4, H, 1.4), bumpMap: TEX.concrete_bump, bumpScale: 0.008 });
+    const bathTileMat = matStd('#ffffff', 0.16, 0, { map: tileTex(TEX.bath_tile, 2.46, H, 1.4) });
 
     // Floor & ceiling builders
     const addFloor = (x0, x1, z0, z1, tex, color, rough = 0.32, scale = 1.4, yTop = 0) => {
       const w = x1 - x0;
       const d = z1 - z0;
-      const mat = matStd(color, rough, 0.04, tex ? { map: tileTex(tex, w, d, scale) } : {});
+      // Keep grout lines continuous across room boundaries (including the L-shaped hall).
+      const mat = matStd(tex ? '#ffffff' : color, rough, 0);
+      const floorMap = (source) => {
+        const t = tileTex(source, w, d, scale);
+        t.repeat.set(w / scale, d / scale);
+        t.offset.set(x0 / scale, -z1 / scale);
+        return t;
+      };
+      if (tex) mat.map = floorMap(tex);
+      if (tex && tex === TEX.tile_light) {
+        mat.bumpMap = floorMap(TEX.tile_bump);
+        mat.bumpScale = 0.002;
+      }
       ctx.addBox(w, 0.08, d, mat, (x0 + x1) / 2, yTop - 0.04, (z0 + z1) / 2, aptGroup, false, true);
     };
 
@@ -498,10 +506,10 @@ export function createApartment(scene, TEX, getStyle) {
     const addRoomLight = (x, z, radius = 0.22, intensity = 1.65, dist = 8.5, color = '#fff2dc', flush = false) => {
       const glow = new THREE.MeshStandardMaterial({ color: '#fffbf2', emissive: '#ffe9c4', emissiveIntensity: 1.0, roughness: 0.3 });
       interiorGlowMats.push(glow);
-      if (flush) {
+      if (flush && radius) {
         ctx.addCyl(radius + 0.03, radius + 0.03, 0.035, 28, trimMat, x, H - 0.02, z, ceilingGroup, false, false);
         ctx.addCyl(radius, radius, 0.04, 28, glow, x, H - 0.04, z, ceilingGroup, false, false);
-      } else {
+      } else if (radius) {
         ctx.addCyl(radius, radius, 0.022, 20, glow, x, H - 0.012, z, ceilingGroup, false, false);
       }
       const light = new THREE.PointLight(color, intensity, dist, 2);
@@ -523,27 +531,23 @@ export function createApartment(scene, TEX, getStyle) {
         ctx.addBox(0.055, h, 0.045, trimMat, w - 0.028, h / 2, 0, g, true, true);
         ctx.addBox(w - 0.11, h - 0.12, 0.018, frostedGlassMat, w / 2, h / 2, 0, g, false, false);
       } else {
-        ctx.addBox(w, h, customTex ? 0.065 : 0.042, slabMat, w / 2, h / 2, 0, g, true, true);
+        const faces = customTex ? [steelMat, steelMat, steelMat, steelMat, trimMat, slabMat] : slabMat;
+        ctx.addBox(w, h, customTex ? 0.065 : 0.042, faces, w / 2, h / 2, 0, g, true, true);
       }
       ctx.addBox(0.11, 0.022, 0.09, chromeMat, w - 0.11, 1.0, 0, g, false, false);
-      ctx.place(g, x, 0, z, ry);
+      ctx.place(g, x, 0.004, z, ry);
+      ctx.block(g);
     };
 
     // --- FLOORS ---
     const porcelainTex = TEX?.porcelain_tile || TEX?.floor_tile || null;
-    addFloor(0.0, 4.8, 0.0, 5.0, porcelainTex, '#ede7dd', 0.28, 1.6);              // Living Room
-    addFloor(1.15, 4.8, -4.6, 0.0, porcelainTex, '#ede7dd', 0.28, 1.6);            // Kitchen & Dining
-    addFloor(0.0, 1.15, -1.65, 0.0, porcelainTex, '#ede7dd', 0.28, 1.6);           // Recessed Entrance Foyer Alcove
-    addFloor(0.0, 4.8, 5.0, 7.6, TEX?.balcony_wood_plank, '#c8b295', 0.55, 1.4, -0.008); // Sunset Balcony
-    addFloor(4.8, 9.6, -1.25, 0.05, porcelainTex, '#ede7dd', 0.28, 1.6);           // Hallway E-W
-    addFloor(8.4, 9.6, 0.05, 3.6, porcelainTex, '#ede7dd', 0.28, 1.6);             // Hallway N-S
-    addFloor(6.2, 8.6, -3.85, -1.25, TEX?.balcony_wood_plank, '#c4ad8f', 0.48, 1.3); // Main Bathroom
-    addFloor(6.2, 8.6, -5.45, -3.85, porcelainTex, '#e6e2da', 0.36, 1.2);          // Laundry Room
-    addFloor(8.6, 13.2, -4.05, -1.25, porcelainTex, '#ede7dd', 0.32, 1.6);         // Playroom (Mamad)
-    addFloor(5.0, 8.4, 0.05, 3.6, porcelainTex, '#ece6dc', 0.34, 1.6);             // Home Office
-    addFloor(9.6, 13.2, 0.05, 3.6, porcelainTex, '#ede7dd', 0.34, 1.6);            // Kids' Bedroom
-    addFloor(8.8, 13.2, 3.6, 7.2, porcelainTex, '#ede7dd', 0.32, 1.6);             // Master Bedroom
-    addFloor(6.2, 8.8, 3.6, 6.4, porcelainTex, '#e5e3de', 0.26, 1.2);              // Master Ensuite
+    for (const { id, x0, x1, z0, z1 } of FOOTPRINT) {
+      const plank = id === 'bath' || id === 'balcony';
+      const roomFloor = id === 'laundry' || id === 'ensuite' ? porcelainTex : TEX[getStyle(id)?.floorType] || porcelainTex;
+      addFloor(x0, x1, z0, z1, plank ? TEX.balcony_wood_plank : roomFloor,
+        '#ede7dd', plank ? 0.5 : 0.28, plank ? 1.4 : 1.6);
+      if (id !== 'balcony') addCeil(x0, x1, z0, z1);
+    }
 
     // --- WALLS ---
     // Z-fixed walls (running along X)
@@ -551,21 +555,19 @@ export function createApartment(scene, TEX, getStyle) {
     buildWall('z', -1.65, 0.0, 1.15, style, [
       { type: 'door', pos: 0.58, w: 0.92, h: 2.18, solid: true },                  // White front security entrance door
     ]);
-    buildWall('z', -5.45, 6.2, 8.6, style, [{ type: 'window', pos: 7.4, w: 0.9, sill: 1.55, top: 2.2 }]); // Laundry South
-    buildWall('z', -4.05, 8.6, 13.2, style);                                       // Playroom South
+    buildWall('z', -5.45, 6.2, 8.6, getStyle('laundry'), [{ type: 'window', pos: 7.4, w: 0.9, sill: 1.55, top: 2.2 }]); // Laundry South
+    buildWall('z', -2.6, 9.6, 13.4, style);
     buildWall('z', -3.85, 6.2, 8.6, style, [{ type: 'door', pos: 7.4, w: 0.80, h: 2.15 }]); // Bath / Laundry
-    buildWall('z', -1.25, 4.8, 13.2, style, [
+    buildWall('z', -1.25, 4.8, 9.6, style, [
       { type: 'door', pos: 7.4, w: 0.82, h: 2.15 },                                // Main Bathroom door
-      { type: 'door', pos: 9.4, w: 0.78, h: 2.15, frameMat: steelMat },            // Playroom (Mamad) door
     ]);
     buildWall('z', 0.05, 4.8, 8.4, style);                                         // Hallway North / Office South
-    buildWall('z', 0.05, 9.6, 13.2, style);                                        // Kids' Bedroom South
-    buildWall('z', 3.6, 5.0, 13.2, style, [
-      { type: 'window', pos: 5.8, w: 0.74, sill: 0.92, top: 2.25 },                // Home Office North window
-      { type: 'door', pos: 9.2, w: 0.76, h: 2.15 },                                // Master Bedroom door
-    ]);
-    buildWall('z', 6.4, 6.2, 8.8, style, [{ type: 'window', pos: 7.5, w: 1.1, sill: 1.55, top: 2.25, frosted: true }]); // Ensuite North
-    buildWall('z', 7.2, 8.8, 13.2, style, [{ type: 'window', pos: 11.1, w: 2.6, sill: 0.72, top: 2.35 }]); // Master wide North
+    buildWall('z', 0.2, 9.6, 13.4, style);
+    buildWall('z', 3.8, 5.0, 8.4, style, [{ type: 'window', pos: 5.49, w: 0.6, sill: 0.92, top: 2.25 }]);
+    buildWall('z', 3.8, 9.6, 13.4, style);
+    buildWall('z', 4.0, 5.8, 13.4, style, [{ type: 'door', pos: 9.0, w: 0.9, h: 2.15 }]);
+    buildWall('z', 6.8, 5.8, 8.4, style, [{ type: 'window', pos: 6.53, w: 0.98, sill: 1.55, top: 2.25, frosted: true }]);
+    buildWall('z', 7.6, 8.4, 13.4, style, [{ type: 'window', pos: 10.53, w: 3.7, sill: 0.72, top: 2.35 }]);
 
     // X-fixed walls (running along Z)
     buildWall('x', 0.0, -1.65, 5.0, style);                                        // Living + Entrance Alcove West (closed)
@@ -575,18 +577,40 @@ export function createApartment(scene, TEX, getStyle) {
     ]);
     ctx.addBox(WALL_T, H - 2.38, 1.30, wallMat, 4.8, 2.38 + (H - 2.38) / 2, -0.60); // Open Hallway Archway lintel (NO collider)
     buildWall('x', 4.8, 0.05, 5.0, style);                                         // Living East (TV wall)
-    buildWall('x', 5.0, 0.05, 3.6, style);                                         // Home Office West
+    buildWall('x', 5.0, 0.05, 3.8, style);
     buildWall('x', 6.2, -5.45, -1.25, style);                                      // Laundry + Main Bath West
-    buildWall('x', 6.2, 3.6, 6.4, style);                                          // Master Ensuite West
-    buildWall('x', 8.4, 0.05, 3.6, style, [{ type: 'door', pos: 1.55, w: 0.82, h: 2.15 }]); // Office / Hallway N-S
-    buildWall('x', 8.6, -5.45, -1.25, style);                                      // Bath+Laundry / Playroom
-    buildWall('x', 8.8, 3.6, 7.2, style, [{ type: 'door', pos: 4.55, w: 0.80, h: 2.15 }]); // Ensuite / Master
-    buildWall('x', 9.6, -1.25, 3.6, style, [{ type: 'door', pos: 1.85, w: 0.82, h: 2.15 }]); // Hallway / Kids' Bedroom
-    buildWall('x', 13.2, -4.05, -1.25, style, [{ type: 'window', pos: -2.65, w: 1.25, sill: 0.95, top: 2.2 }]); // Playroom East
-    buildWall('x', 13.2, 0.05, 7.2, style, [
-      { type: 'window', pos: 1.85, w: 1.6, sill: 0.85, top: 2.25, blind: 'roman' }, // Kids' East with Roman blind
-      { type: 'window', pos: 5.45, w: 1.4, sill: 0.45, top: 2.35 },                 // Master tall East
+    buildWall('x', 5.8, 4.0, 6.8, style);
+    buildWall('x', 8.6, -5.45, -1.25, style);
+    buildWall('x', 8.4, 0.05, 7.6, style, [
+      { type: 'door', pos: 1.96, w: 0.86 },
+      { type: 'door', pos: 4.95, w: 0.86 },
+      { type: 'window', pos: 7.20, w: 0.60, sill: 0.45, top: 2.35 },
     ]);
+    buildWall('x', 9.6, -2.6, 4.0, style, [
+      { type: 'door', pos: -0.60, w: 0.94, frameMat: steelMat },
+      { type: 'door', pos: 1.96, w: 0.86 },
+    ]);
+    buildWall('x', 13.4, -2.6, 7.6, style, [
+      { type: 'window', pos: -1.10, w: 1.30, sill: 0.95, top: 2.2 },
+      { type: 'window', pos: 2.0, w: 1.6, sill: 0.85, top: 2.25 },
+    ]);
+    // Shutters sit inside the reveals and leave the lower panes open.
+    for (const [x, z, w, top, n, angle, color] of [
+      [7.4, -5.39, 0.82, 2.16, 10, 0, '#474e54'],
+      [5.49, 3.74, 0.53, 2.2, 12, 0, '#e6e4df'],
+      [13.34, -1.1, 1.22, 2.16, 10, Math.PI / 2, '#e1e2de'],
+    ]) {
+      const blind = ctx.place(new THREE.Group(), x, top, z, angle);
+      const finish = matStd(color, 0.44, 0.28);
+      ctx.addBox(w, 0.045, 0.046, finish, 0, 0, 0, blind);
+      for (let i = 1; i <= n; i++) ctx.addBox(w, 0.008, 0.062, finish, 0, -0.056 * i, 0, blind).rotation.x = 0.65;
+      for (const side of [-1, 1]) ctx.addCyl(0.002, 0.002, n * 0.056, 6, finish, side * w * 0.37, -n * 0.028, 0, blind);
+    }
+    for (const x of [5.38, 5.86]) {
+      ctx.addBox(0.466, 0.66, 0.015, steelMat, x, 1.54, -1.174);
+      ctx.addRBox(0.458, 0.652, 0.016, 0.005, 2, trimMat, x, 1.54, -1.165);
+      ctx.addBox(0.018, 0.07, 0.006, aluMat, x + 0.19, 1.54, -1.155);
+    }
 
     // Glossy white horizontal wall tile cladding inside Main Bathroom (X: 6.2..8.6, Z: -3.85..-1.25)
     ctx.addBox(0.012, H, 2.46, bathTileMat, 6.276, H / 2, -2.55, aptGroup, false, true);
@@ -597,13 +621,13 @@ export function createApartment(scene, TEX, getStyle) {
     ctx.addBox(0.73, H, 0.012, bathTileMat, 8.165, H / 2, -3.774, aptGroup, false, true);
 
     // Open interior doors (walkable openings)
-    addOpenDoorLeaf(7.01, -1.33, 0.76, 1.45);                                      // Main Bathroom
-    addOpenDoorLeaf(7.02, -3.93, 0.74, 1.45, true);                                // Frosted Laundry door
-    addOpenDoorLeaf(9.02, -1.33, 0.78, 1.30, false, TEX?.mamad_door || null);      // Heavy Mamad door
-    addOpenDoorLeaf(8.32, 1.17, 0.76, -2.96);                                      // Home Office
-    addOpenDoorLeaf(9.68, 1.47, 0.76, -0.25);                                      // Kids' Bedroom
-    addOpenDoorLeaf(8.86, 3.68, 0.72, -1.40);                                      // Master Bedroom
-    addOpenDoorLeaf(8.72, 4.17, 0.74, -3.02);                                      // Master Ensuite
+    addOpenDoorLeaf(7.058, -1.335, 0.724, Math.PI / 2);                            // Main Bathroom
+    addOpenDoorLeaf(7.068, -3.935, 0.704, Math.PI / 2, true);                      // Frosted Laundry door
+    addOpenDoorLeaf(9.515, -1.00, 0.844, Math.PI, false, TEX.mamad_door);          // Opens into gallery
+    addOpenDoorLeaf(8.315, 1.60, 0.764, Math.PI);
+    addOpenDoorLeaf(9.685, 1.60, 0.764, 0);
+    addOpenDoorLeaf(9.405, 4.11, 0.804, -0.38);
+    addOpenDoorLeaf(8.315, 4.59, 0.764, Math.PI);
 
     // --- SLIDING BALCONY DOORS (Z = 5.0, CENTER BAY [1.6, 3.2] OPEN) ---
     const doorH = 2.42;
@@ -626,8 +650,13 @@ export function createApartment(scene, TEX, getStyle) {
     addCollider(3.2, 4.8, 4.92, 5.08);
 
     // Sheer pleated white curtains flanking balcony opening
-    placeSharedHelper(shared.buildCurtain, { x: 0.65, y: 0, z: 4.86, w: 1.25, h: H - 0.08, ry: 0 });
-    placeSharedHelper(shared.buildCurtain, { x: 4.15, y: 0, z: 4.86, w: 1.25, h: H - 0.08, ry: 0 });
+    // End below the soffit on the TV side; both sheers clear the slider tracks.
+    const bedroomModels = createBedroomModels(TEX, ctx, shared);
+    bedroomModels.buildSheerCurtain(aptGroup, 1.46, H, 0.82, 4.84);
+    bedroomModels.buildSheerCurtain(aptGroup, 1.46, H - 0.30, 3.98, 4.84);
+    ctx.addBox(1.02, 0.30, 0.18, wallMat, 3.74, H - 0.15, 4.84);
+    addCollider(0.07, 1.55, 4.78, 4.92);
+    addCollider(3.25, 4.73, 4.78, 4.92);
 
     // --- SUNSET BALCONY (X:[0.0,4.8], Z:[5.0,7.6]) ---
     buildWall('x', 4.8, 5.0, 6.08, style, [], darkStoneMat);                       // Dark grey stone East wall
@@ -658,14 +687,19 @@ export function createApartment(scene, TEX, getStyle) {
 
     // --- ENTRANCE ALCOVE DETAILS, DIVIDING PILLAR, DEER SCONCE & INTERCOM ---
     // Tall white dividing pillar/stub wall at X:[1.15, 1.55], Z:[-1.65, -0.10]
-    ctx.addBox(0.40, H, 1.55, wallMat, 1.35, H / 2, -0.875);
+    const foyer = getStyle('entrance') || style;
+    ctx.addBox(0.40, H, 1.55, matStd(foyer.wall, 0.86, 0), 1.35, H / 2, -0.875);
     ctx.addBox(0.42, 0.08, 1.57, trimMat, 1.35, 0.04, -0.875, aptGroup, false, true);
     addCollider(1.15, 1.55, -1.65, -0.10);
 
     // Front security door interior accents (peephole lens, lever escutcheon, taped cork/paper note)
     const peepLens = ctx.addCyl(0.007, 0.007, 0.008, 12, matStd('#1a1d22', 0.15, 0.8), 0.58, 1.56, -1.605, aptGroup, false, false);
     peepLens.rotation.x = Math.PI / 2;
-    ctx.addBox(0.042, 0.16, 0.012, chromeMat, 0.24, 1.02, -1.612, aptGroup, false, false);
+    ctx.addRBox(0.052, 0.20, 0.012, 0.005, 3, chromeMat, 0.26, 0.987, -1.614);
+    ctx.addCyl(0.016, 0.016, 0.014, 20, steelMat, 0.26, 0.919, -1.602).rotation.x = Math.PI / 2;
+    ctx.addBox(0.004, 0.015, 0.003, matStd('#25262b'), 0.26, 0.919, -1.594);
+    for (const y of [0.18, 1.04, 1.94]) ctx.addCyl(0.012, 0.012, 0.088, 16, steelMat, 0.99, y, -1.616);
+    ctx.addBox(0.83, 0.012, 0.13, steelMat, 0.58, 0.006, -1.65);
     const doorNote = new THREE.Group();
     ctx.addBox(0.145, 0.195, 0.004, matStd('#efe4cc', 0.92, 0), 0, 0, 0, doorNote, false, true);
     ctx.addBox(0.10, 0.006, 0.005, matStd('#8a7b66', 0.9, 0), 0, 0.04, 0.002, doorNote, false, false);
@@ -673,25 +707,28 @@ export function createApartment(scene, TEX, getStyle) {
     ctx.addBox(0.09, 0.005, 0.005, matStd('#8a7b66', 0.9, 0), 0.004, -0.02, 0.002, doorNote, false, false);
     ctx.addBox(0.048, 0.018, 0.006, matStd('#f6f1de', 0.65, 0, { transparent: true, opacity: 0.78 }), 0, 0.095, 0.003, doorNote, false, false);
     doorNote.rotation.z = -0.04;
-    ctx.place(doorNote, 0.44, 1.38, -1.614, 0);
+    ctx.place(doorNote, 0.44, 1.38, -1.618, 0);
 
     // Cute 3D wooden toddler step-stool resting in front of the front door
     const stoolGroup = new THREE.Group();
-    const birchMat = matStd('#d8bc94', 0.62, 0.03);
+    const birchMat = matStd('#fff5e3', 0.56, 0, { map: TEX.oak_light });
     const birchEdgeMat = matStd('#c7a77b', 0.68, 0.03);
     [-0.145, 0.145].forEach((sx) => {
-      ctx.addRBox(0.022, 0.27, 0.16, 0.008, 2, birchMat, sx, 0.135, -0.06, stoolGroup);
-      ctx.addRBox(0.022, 0.145, 0.15, 0.008, 2, birchMat, sx, 0.072, 0.085, stoolGroup);
+      ctx.addRBox(0.022, 0.254, 0.16, 0.008, 2, birchMat, sx, 0.127, -0.06, stoolGroup);
+      ctx.addRBox(0.022, 0.129, 0.14, 0.008, 2, birchMat, sx, 0.0645, 0.09, stoolGroup);
+      for (const y of [0.08, 0.205]) ctx.addCyl(0.005, 0.005, 0.024, 12, steelMat, sx, y, 0, stoolGroup).rotation.z = Math.PI / 2;
     });
     ctx.addRBox(0.32, 0.022, 0.16, 0.008, 2, birchEdgeMat, 0, 0.265, -0.06, stoolGroup); // Upper step
     ctx.addRBox(0.32, 0.022, 0.15, 0.008, 2, birchEdgeMat, 0, 0.140, 0.085, stoolGroup); // Lower step
     ctx.addBox(0.28, 0.065, 0.018, birchMat, 0, 0.205, 0.01, stoolGroup);               // Cross riser
-    ctx.place(stoolGroup, 0.34, 0, -1.32, 0.12);
-    ctx.addAO(0.38, 0.34, 0.34, -1.32, aptGroup, 0.36);
+    stoolGroup.scale.setScalar(0.91);
+    ctx.place(stoolGroup, 0.255, 0, -1.436, 0.07);
+    ctx.block(stoolGroup);
+    ctx.addAO(0.38, 0.34, 0.255, -1.436, aptGroup, 0.36);
 
     // Sculpted navy-blue backpack resting on the floor in front of the door
     const packGroup = new THREE.Group();
-    const navyMat = matStd('#1e2f4f', 0.84, 0.03);
+    const navyMat = matStd('#1e2f4f', 0.84, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.003 });
     const navyDarkMat = matStd('#15223b', 0.88, 0.04);
     const zipMat = matStd('#b8c0cc', 0.35, 0.78);
     ctx.addRBox(0.29, 0.37, 0.16, 0.06, 4, navyMat, 0, 0.19, 0, packGroup);           // Main sculpted body
@@ -701,9 +738,36 @@ export function createApartment(scene, TEX, getStyle) {
     ctx.addTube([[-0.055, 0.365, -0.01], [0, 0.42, -0.01], [0.055, 0.365, -0.01]], 0.011, navyDarkMat, packGroup); // Top handle
     ctx.addTube([[-0.075, 0.34, -0.075], [-0.11, 0.18, -0.105], [-0.10, 0.04, -0.065]], 0.014, navyDarkMat, packGroup); // Left strap
     ctx.addTube([[0.075, 0.34, -0.075], [0.11, 0.18, -0.105], [0.10, 0.04, -0.065]], 0.014, navyDarkMat, packGroup);    // Right strap
+    ctx.addTube([[-0.112, 0.07, 0.094], [-0.10, 0.18, 0.098], [0, 0.20, 0.098], [0.10, 0.18, 0.098], [0.112, 0.07, 0.094]], 0.003, navyMat, packGroup);
+    for (const [y, z] of [[0.166, 0.125], [0.305, 0.083]]) {
+      ctx.addRBox(0.009, 0.026, 0.006, 0.002, 2, zipMat, 0.076, y, z, packGroup);
+    }
+    ctx.addRBox(0.055, 0.026, 0.005, 0.002, 2, birchEdgeMat, 0, 0.11, 0.124, packGroup);
     packGroup.rotation.x = -0.12;
-    ctx.place(packGroup, 0.80, 0, -1.34, -0.26);
-    ctx.addAO(0.36, 0.28, 0.80, -1.34, aptGroup, 0.38);
+    ctx.place(packGroup, 0.91, 0, -1.42, -0.14);
+    ctx.block(packGroup);
+    ctx.addAO(0.36, 0.28, 0.91, -1.42, aptGroup, 0.38);
+
+    // Folded stroller with a canvas sling and hanging tote against the west wall.
+    const stroller = ctx.place(new THREE.Group(), 0.211, 0, -0.266);
+    stroller.scale.x = 0.9;
+    const tubeFinish = matStd('#35393e', 0.38, 0.68);
+    const rubber = matStd('#202329', 0.88, 0);
+    for (const side of [-1, 1]) {
+      const z = side * 0.212;
+      for (const x of [-0.072, 0.072]) {
+        ctx.addCyl(0.069, 0.069, 0.036, 20, rubber, x, 0.069, z, stroller).rotation.x = Math.PI / 2;
+        ctx.addCyl(0.037, 0.037, 0.04, 18, steelMat, x, 0.069, z, stroller).rotation.x = Math.PI / 2;
+        ctx.addTube([[x, 0.069, z], [-x, 0.69, z]], 0.012, tubeFinish, stroller);
+      }
+      ctx.addTube([[-0.072, 0.69, z], [-0.07, 0.97, z], [0.01, 1.02, z]], 0.013, tubeFinish, stroller);
+    }
+    ctx.addCyl(0.022, 0.022, 0.44, 16, rubber, 0.01, 1.02, 0, stroller).rotation.x = Math.PI / 2;
+    ctx.addRBox(0.114, 0.62, 0.41, 0.046, 3, navyDarkMat, -0.03, 0.49, 0, stroller);
+    ctx.addRBox(0.107, 0.28, 0.33, 0.032, 3, matStd('#aa8262', 0.88, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.003 }), 0.073, 0.536, 0, stroller);
+    ctx.addTube([[0.096, 0.66, -0.12], [0.01, 1.03, 0], [0.096, 0.66, 0.12]], 0.008, birchEdgeMat, stroller);
+    ctx.addAO(0.38, 0.62, 0, 0, stroller, 0.42);
+    ctx.block(stroller);
 
     // Sculptural white geometric deer/antelope wall sconce on front (+Z = -0.09) face of pillar at (1.35, 1.58, -0.09)
     const deerSconce = new THREE.Group();
@@ -742,7 +806,8 @@ export function createApartment(scene, TEX, getStyle) {
     });
     // Upward warm glow diffuser & PointLight
     ctx.addCyl(0.026, 0.032, 0.038, 12, sconceGlow, 0, 0.09, 0.042, deerSconce, false, false);
-    ctx.place(deerSconce, 1.35, 1.58, -0.09, 0);
+    ctx.place(deerSconce, 1.35, 1.58, -0.10, 0);
+    ctx.block(deerSconce);
     const sconceLight = new THREE.PointLight('#ffdfad', 1.15, 4.4, 2);
     sconceLight.position.set(1.35, 1.78, 0.05);
     aptGroup.add(sconceLight);
@@ -759,7 +824,7 @@ export function createApartment(scene, TEX, getStyle) {
     ctx.place(intercom, 1.56, 1.48, -1.15, 0);
 
     // Light grey woven rug in Living Room at (2.45, 2.55)
-    const rugMat = matStd('#d5d3cf', 0.94, 0, TEX?.rug ? { map: TEX.rug } : {});
+    const rugMat = matStd('#ffffff', 0.94, 0, { map: TEX[style.rugType], bumpMap: TEX.fabric_bump, bumpScale: 0.004 });
     ctx.addRBox(3.0, 0.016, 2.25, 0.008, 2, rugMat, 2.45, 0.008, 2.55, aptGroup, false, true);
 
     // 2 large framed figurative paintings on Living West wall X=+0.085 at Z=3.35 & 1.95 facing East (+X)
@@ -771,7 +836,7 @@ export function createApartment(scene, TEX, getStyle) {
       ctx.addBox(w - 0.06, h - 0.06, 0.008, matStd('#ffffff', 0.72, 0, tex ? { map: tex } : {}), 0, 0, 0.022, g, false, false);
       ctx.place(g, x, y, z, ry);
     };
-    buildWallArt(TEX?.art_minimalist, 0.085, 1.56, 3.35, 0.86, 1.14, Math.PI / 2);
+    buildWallArt(TEX[style.artType], 0.085, 1.56, 3.35, 0.86, 1.14, Math.PI / 2);
     buildWallArt(TEX?.art_minimalist2, 0.085, 1.56, 1.95, 0.86, 1.14, Math.PI / 2);
 
     // 2x4 B&W family photo gallery wall along North hallway wall (Z=0.05 wall, hallway face at Z=-0.035), X=6.6
@@ -779,20 +844,9 @@ export function createApartment(scene, TEX, getStyle) {
     const blkFrame = matStd('#1f2124', 0.42, 0.15);
     ctx.addBox(1.56, 0.82, 0.026, blkFrame, 0, 0, 0, galleryGroup, true, true);
     ctx.addBox(1.48, 0.74, 0.012, matStd('#ffffff', 0.6, 0, TEX?.photo_grid ? { map: TEX.photo_grid } : {}), 0, 0, -0.016, galleryGroup, false, false);
-    ctx.place(galleryGroup, 6.6, 1.56, -0.035, 0);
+    ctx.place(galleryGroup, 6.6, 1.56, -0.033, 0);
 
     // --- CEILINGS & BALCONY OVERHANG WITH EAST BEAM CUTOUT ---
-    addCeil(0.0, 4.8, 0.0, 5.0);                                                   // Living Room
-    addCeil(1.15, 4.8, -4.6, 0.0);                                                 // Kitchen & Dining
-    addCeil(0.0, 1.15, -1.65, 0.0);                                                // Entrance Foyer Alcove
-    addCeil(4.8, 9.6, -1.25, 0.05);                                                // Hallway E-W
-    addCeil(8.4, 9.6, 0.05, 3.6);                                                  // Hallway N-S
-    addCeil(6.2, 8.6, -5.45, -1.25);                                               // Bath + Laundry
-    addCeil(8.6, 13.2, -4.05, -1.25);                                              // Playroom
-    addCeil(5.0, 8.4, 0.05, 3.6);                                                  // Home Office
-    addCeil(9.6, 13.2, 0.05, 3.6);                                                 // Kids' Bedroom
-    addCeil(8.8, 13.2, 3.6, 7.2);                                                  // Master Bedroom
-    addCeil(6.2, 8.8, 3.6, 6.4);                                                   // Master Ensuite
 
     // Balcony overhang with architectural East (+X = 3.55..4.85) beam cutout
     addCeil(-0.05, 3.55, 5.0, 7.65);                                               // Main West overhang slab
@@ -802,18 +856,18 @@ export function createApartment(scene, TEX, getStyle) {
 
     // --- WARM INTERIOR LIGHTS & CEILING FIXTURES ---
     addRoomLight(2.4, 2.55, 0.30, 2.1, 9.5, '#fff3de', true);                      // Living round flush light
-    addRoomLight(2.95, -2.3, 0.24, 1.9, 8.5, '#fff4e2', true);                     // Kitchen & Dining
+    addRoomLight(2.95, -2.3, 0, 1.9, 8.5, '#fff4e2');                             // Pendants & track
     addRoomLight(0.58, -0.82, 0.14, 1.25, 5.2, '#fff0d6');                         // Entrance Foyer Alcove
     addRoomLight(2.0, 6.25, 0.22, 1.15, 7.0, '#ffe8c2', true);                     // Balcony overhang round flush
     addRoomLight(7.0, -0.60, 0.14, 1.2, 6.5, '#fff0d6');                           // Hallway E-W
     addRoomLight(9.0, 1.82, 0.14, 1.15, 6.5, '#fff0d6');                           // Hallway N-S
     addRoomLight(7.4, -2.55, 0.16, 1.35, 6.0, '#fff7eb');                          // Main Bathroom
     addRoomLight(7.4, -4.65, 0.13, 0.95, 5.0, '#fff7eb');                          // Laundry
-    addRoomLight(10.9, -2.65, 0.22, 1.75, 8.0, '#fff3dc', true);                   // Playroom (Mamad)
+    addRoomLight(11.5, -1.2, 0.22, 1.75, 8.0, '#fff3dc', true);                    // Playroom (Mamad)
     addRoomLight(6.7, 1.82, 0.20, 1.55, 7.5, '#fff5e4', true);                     // Home Office
-    addRoomLight(11.4, 1.82, 0.22, 1.65, 7.5, '#fff2db', true);                    // Kids' Bedroom
-    addRoomLight(11.0, 5.4, 0.26, 1.85, 8.5, '#ffefd4', true);                     // Master Bedroom
-    addRoomLight(7.5, 5.0, 0.16, 1.3, 6.0, '#fff6ea');                             // Master Ensuite
+    addRoomLight(11.5, 2, 0, 1.65, 7.5, '#fff2db');
+    addRoomLight(10.6, 5.85, 0, 1.85, 8.5, '#ffefd4');
+    addRoomLight(7.1, 5.4, 0.16, 1.3, 6.0, '#fff6ea');
 
     // --- CALL ALL ROOM BUILDERS (bound to fresh aptGroup/ceilingGroup + per-room styles) ---
     const sLiving = getStyle('living') || style;
@@ -827,7 +881,6 @@ export function createApartment(scene, TEX, getStyle) {
 
     const livingCore = createLivingCoreModels(TEX, ctx, shared);
     const kitchenModels = createKitchenModels(TEX, ctx, shared);
-    const bedroomModels = createBedroomModels(TEX, ctx, shared);
     const bathOfficeModels = createBathOfficeModels(TEX, ctx, shared);
 
     livingCore.buildSectionalSofa(sLiving);
@@ -837,7 +890,7 @@ export function createApartment(scene, TEX, getStyle) {
     kitchenModels.buildDiningSet(sKitchen);
     kitchenModels.buildKitchen(sKitchen);
     bedroomModels.buildMasterSuite(sMaster);
-    bedroomModels.buildMasterEnsuite(sMaster);
+    bedroomModels.buildMasterEnsuite(getStyle('ensuite') || sMaster);
     bedroomModels.buildKidsBedroom(sKids);
     bathOfficeModels.buildMainBathroomAndLaundry(sBath);
     bathOfficeModels.buildHomeOffice(sOffice);

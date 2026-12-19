@@ -773,6 +773,26 @@ export function createTextures(renderer) {
     }
   }, { repeat: false });
 
+  // Small, individually framed family snapshots for the fridge and steel door.
+  TEX.snapshots = Array.from({ length: 6 }, (_, i) => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 144;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fffaf3'; g.fillRect(0, 0, 128, 144);
+    g.fillStyle = ['#9bceea', '#efbb94', '#85b9bf'][i % 3]; g.fillRect(6, 6, 116, 119);
+    g.fillStyle = ['#517c66', '#578aab', '#d3a576'][(i + 1) % 3]; g.fillRect(6, 70, 116, 55);
+    for (let j = 0; j < 2 + i % 2; j++) {
+      const x = (i % 2 ? 28 : 44) + 36 * j, y = 55 + ((j + i) % 3) * 13;
+      g.fillStyle = ['#df7960', '#efcf87', '#355775'][(j + i) % 3];
+      g.fillRect(x - 17, y + 13, 34, 112 - y);
+      for (const [dy, rad, col] of [[-4, 15, '#4f382b'], [2, 13, '#d89c75']]) {
+        g.fillStyle = col; g.beginPath(); g.arc(x, y + dy, rad, 0, Math.PI * 2); g.fill();
+      }
+    }
+    const texture = new THREE.CanvasTexture(c);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  });
   TEX.mamad_door = makeTex((ctx, S) => {
     // White steel Mamad door with subtle bevel and photo magnets
     ctx.fillStyle = '#f2f1ed';
@@ -804,8 +824,7 @@ export function createTextures(renderer) {
       ctx.fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(-w / 2, -h / 2, w, h);
-      ctx.fillStyle = imgCol;
-      ctx.fillRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 18);
+      ctx.drawImage(TEX.snapshots[x % 6].image, -w / 2, -h / 2, w, h);
       ctx.fillStyle = pinCol;
       ctx.beginPath();
       ctx.arc(0, -h / 2 + 5, 6, 0, Math.PI * 2);
@@ -1748,5 +1767,14 @@ export function createTextures(renderer) {
     speckle(ctx, S, 741, 700, 0.015, 0.04, 1.8, [130, 122, 112]);
   });
 
+  // Model names share the original canvas maps; keep height data in linear space.
+  TEX.porcelain_tile = TEX.tile_light;
+  TEX.oak_light = TEX.wood_oak;
+  TEX.oak_warm = TEX.wood_teak;
+  TEX.walnut_dark = TEX.wood_walnut;
+  TEX.marble_veined = TEX.marble;
+  TEX.art_minimalist = TEX.art_minimal;
+  TEX.art_minimalist2 = TEX.art_minimal_2;
+  TEX.fabric_weave = TEX.fabric_bump;
   return TEX;
 }

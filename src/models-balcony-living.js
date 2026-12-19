@@ -11,7 +11,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     ctx.matStd(color, roughness, metalness, extra);
 
   const fabricMat = (color, roughness = 0.9) =>
-    mat(color, roughness, 0.02, TEX?.fabric_weave ? { map: TEX.fabric_weave } : {});
+    mat(color, roughness, 0, TEX?.fabric_weave ? { bumpMap: TEX.fabric_weave, bumpScale: 0.004 } : {});
 
   const woodMat = (color, tex, roughness = 0.54) =>
     mat(color, roughness, 0.04, tex ? { map: tex } : {});
@@ -88,9 +88,10 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     // Top & bottom covers + spine
     addBox(w, 0.004, d, coverMat, 0, h * 0.5 - 0.002, 0, g, true, true);
     addBox(w, 0.004, d, coverMat, 0, -h * 0.5 + 0.002, 0, g, true, true);
-    addBox(0.006, h, d, coverMat, w * 0.5 - 0.003, 0, 0, g, true, true);
+    addBox(0.006, h, d, coverMat, -w * 0.5 + 0.003, 0, 0, g, true, true);
+    for (const s of [-1, 1]) addBox(0.001, h * 0.64, 0.003, pageMat, -w / 2, 0, s * d * 0.32, g, false);
     // Recessed cream page block
-    addBox(w - 0.012, h - 0.009, d - 0.012, pageMat, -0.003, 0, 0, g, false, true);
+    addBox(w - 0.012, h - 0.009, d - 0.012, pageMat, 0.003, 0, 0, g, false, true);
     return g;
   };
 
@@ -143,13 +144,15 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const sofaGroup = new THREE.Group();
     sofaGroup.position.set(0.68, 0, 2.65);
     aptGroup.add(sofaGroup);
+    ctx.addCollider(0.09, 1.14, 1.25, 4.44);
+    ctx.addCollider(1.14, 1.85, 3.40, 4.44);
 
     // AO shadows beneath main sofa span & north chaise
     addAO(1.12, 3.15, 0.58, 2.75, aptGroup, 0.32);
     addAO(0.95, 1.15, 1.42, 3.95, aptGroup, 0.28);
 
     // Materials
-    const frameColor = isMin ? '#b9aa97' : (style.sofa || '#b9aa97');
+    const frameColor = style.sofa || '#d8d5ce';
     const frameMat = fabricMat(frameColor, isInd ? 0.56 : 0.9);
     const legMat = isMin
       ? mat('#1a1c20', 0.36, 0.86)
@@ -192,7 +195,9 @@ export function createLivingCoreModels(TEX, ctx, shared) {
           new THREE.Vector3(backX, 0.015, sz),
           new THREE.Vector3(backX, legH + 0.02, sz),
         ];
-        addTube(pts, 0.011, legMat, sofaGroup, true, true, 24, 8);
+        // Straight runs prevent spline overshoot below the floor.
+        for (let j = 1; j < pts.length; j++) addTube([pts[j - 1], pts[j]], 0.011, legMat, sofaGroup, true, true, 3, 8);
+        for (const x of [frontX, backX]) addCyl(0.016, 0.017, 0.009, 12, legMat, x, 0.0045, sz, sofaGroup);
       });
     } else if (isJap) {
       // Floating oak plinth base + low square wood feet
@@ -222,6 +227,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       });
     } else {
       // Mediterranean: low linen-skirted base with subtle recessed wood feet
+      for (const x of [-0.48, 0.32]) for (const z of [-1.28, 1.66]) addCyl(0.024, 0.024, 0.036, 10, legMat, x, 0.018, z, sofaGroup);
       addRBox(0.98, 0.16, 3.16, 0.03, 2, frameMat, -0.10, 0.11, 0.18, sofaGroup);
       addRBox(0.78, 0.16, 0.98, 0.03, 2, frameMat, 0.74, 0.11, 1.30, sofaGroup);
     }
@@ -254,21 +260,26 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // --- Draped Throw / Knit Cover ---
     if (isMin) {
-      // Signature dark slate-blue knit cover draped across the seats & chaise
-      // Top layer covering seats + chaise seamlessly
-      addRBox(0.86, 0.038, 1.98, 0.018, 3, throwMat, 0.01, seatY + seatH * 0.5 + 0.008, -0.22, sofaGroup);
-      addRBox(1.58, 0.038, 0.94, 0.018, 3, throwMat, 0.36, seatY + seatH * 0.5 + 0.008, 1.24, sofaGroup);
-      // Softly draped front waterfall overhang on main seats
-      addRBox(0.038, 0.24, 1.96, 0.016, 3, throwMat, 0.43, seatY - 0.03, -0.22, sofaGroup);
-      // Waterfall overhang on front & south edge of chaise
-      addRBox(0.04, 0.25, 0.93, 0.016, 3, throwMat, 1.14, seatY - 0.035, 1.24, sofaGroup);
-      addRBox(0.75, 0.22, 0.035, 0.015, 2, throwMat, 0.76, seatY - 0.02, 0.77, sofaGroup);
-      // Subtle knit drape fold ribs for tactile realism
-      [-0.88, -0.24, 0.36, 1.10, 1.46].forEach((fz) => {
-        const lenX = fz > 0.8 ? 1.50 : 0.80;
-        const cx = fz > 0.8 ? 0.36 : 0.01;
-        addRBox(lenX, 0.016, 0.055, 0.008, 2, throwMat, cx, seatY + seatH * 0.5 + 0.024, fz, sofaGroup, false, true);
-      });
+      // Continuous knit panels with a rolled edge and gravity-weighted folds.
+      throwMat.side = THREE.DoubleSide;
+      for (const [front, start, length] of [[0.41, -1.20, 1.97], [1.13, 0.77, 0.86]]) {
+        const cloth = new THREE.PlaneGeometry(1, 1, 36, 88);
+        const pos = cloth.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const u = pos.getX(i) + 0.5, z = start + length * (pos.getY(i) + 0.5);
+          const fold = Math.sin(z * 31 + u * 4) + 0.54 * Math.sin(z * 57 - u);
+          const bend = Math.min(Math.PI / 2, Math.max(0, (u - 0.64) * Math.PI * 5));
+          const drop = Math.max(0, (u - 0.74) / 0.26);
+          const radius = 0.061 + fold * (0.004 + drop * 0.009);
+          const x = THREE.MathUtils.lerp(-0.29, front - 0.038, Math.min(1, u / 0.64)) + radius * Math.sin(bend);
+          const y = seatY + 0.036 + radius * Math.cos(bend) - drop * (0.207 + 0.02 * Math.sin(z * 8));
+          pos.setXYZ(i, x, y, z);
+        }
+        cloth.computeVertexNormals();
+        const panel = new THREE.Mesh(cloth, throwMat);
+        panel.castShadow = panel.receiveShadow = true;
+        sofaGroup.add(panel);
+      }
     } else {
       // Tasteful folded accent blanket casually draped over the chaise foot
       addRBox(0.56, 0.032, 0.95, 0.014, 3, throwMat, 0.74, seatY + seatH * 0.5 + 0.012, 1.24, sofaGroup);
@@ -297,12 +308,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const bolster = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.62, 18), bolsterMat);
     bolster.castShadow = true;
     bolster.receiveShadow = true;
-    place(bolster, -0.08, seatY + 0.19, 1.24, Math.PI / 2, 0, -0.15, sofaGroup);
+    place(bolster, 0.075, seatY + 0.19, 1.24, Math.PI / 2, 0, 0, sofaGroup);
     // Rounded bolster end caps
     [-0.31, 0.31].forEach((dz) => {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), bolsterMat);
       cap.scale.set(1, 1, 0.42);
-      place(cap, -0.08, seatY + 0.19, 1.24 + dz, 0, 0, 0, sofaGroup);
+      place(cap, 0.075, seatY + 0.19, 1.24 + dz, 0, 0, 0, sofaGroup);
     });
 
     // Accent square throw pillows casually propped
@@ -317,11 +328,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     addThrowPillow(-0.13, seatY + 0.26, 0.36, 0.04, 0.18, 0.20, cushionMat3, 0.12, 0.36, 0.36);
     addThrowPillow(-0.10, seatY + 0.26, 1.48, -0.10, 0.32, 0.22, cushionMat1, 0.12, 0.35, 0.35);
 
-    // --- Small White Cloth-Draped Side Table at (+0.42, 0.95) ---
+    // Side table beside the south arm, leaving the entry route clear.
     const sideTable = new THREE.Group();
-    sideTable.position.set(0.42, 0, 0.95);
+    sideTable.position.set(1.46, 0.016, 1.78);
     aptGroup.add(sideTable);
-    addAO(0.56, 0.56, 0.42, 0.95, aptGroup, 0.24);
+    addAO(0.65, 0.65, 0, 0, sideTable, 0.41);
 
     const clothMat = fabricMat('#f3f1eb', 0.92);
     // Gently flared draped white tablecloth skirt (LatheGeometry)
@@ -334,7 +345,9 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       new THREE.Vector2(0.278, 0.04),
       new THREE.Vector2(0.292, 0.008),
     ];
-    addLathe(clothPts, 32, clothMat, 0, 0, 0, sideTable, true, true);
+    addLathe(clothPts.reverse(), 32, clothMat, 0, 0, 0, sideTable, true, true);
+    addCyl(0.18, 0.18, 0.54, 16, clothMat, 0, 0.27, 0, sideTable);
+    ctx.block(sideTable);
 
     // Soft vertical drape pleat ribs around the skirt
     for (let i = 0; i < 12; i++) {
@@ -348,16 +361,21 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     }
     // Small tabletop book & ceramic cup
     addBook(0.16, 0.022, 0.21, isMin ? '#3a4f63' : (style.accent || '#7c5d46'), -0.02, 0.568, -0.02, -0.28, sideTable);
-    addCeramicVessel(0.042, 0.085, '#e8e2d8', 0.06, 0.556, 0.07, sideTable, 'gloss');
+    addCeramicVessel(0.042, 0.085, '#e8e2d8', 0.14, 0.556, 0.07, sideTable, 'gloss');
 
-    // --- Sculpted Blue/Black Leather Sling Rocker Chair at (+0.88, 0.62) ---
+    // Leather sling chair tucked against the west wall below the masks
     if (shared && typeof shared.buildSlingRocker === 'function') {
       const rockerSeat = isMin ? '#2a4361' : (style.accent || '#3a5470');
       const rockerMetal = isMin ? '#1b1d21' : (style.metal || '#1e2024');
-      // Facing coffee table at (+2.45, 2.55) from (+0.88, 0.62) => dx=+1.57, dz=+1.93
-      const ry = Math.atan2(1.57, 1.93);
-      const rocker = shared.buildSlingRocker(0.88, 0.62, ry, rockerSeat, rockerMetal);
-      if (rocker && !rocker.parent) aptGroup.add(rocker);
+      const rocker = shared.buildSlingRocker(0.49, 0.91, 1.53, rockerSeat, rockerMetal);
+      rocker.scale.setScalar(0.80);
+      rocker.traverse(mesh => {
+        if (mesh.material?.roughness === 0.58) {
+          mesh.material.bumpMap = TEX.leather_bump;
+          mesh.material.bumpScale = 0.003;
+        }
+      });
+      ctx.block(rocker);
     }
 
     // --- 3 Colorful Geometric Wall Masks on West Wall at X = +0.08 ---
@@ -371,7 +389,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     maskSpecs.forEach((ms) => {
       const mg = new THREE.Group();
-      mg.position.set(0.08, ms.y, ms.z);
+      mg.position.set(0.093, ms.y, ms.z);
       aptGroup.add(mg);
 
       const baseMat = mat(ms.base, 0.58, 0.05);
@@ -381,7 +399,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       const eyeMat = mat(ms.eye, 0.45, 0.02);
 
       // Wall standoff mount peg touching West wall (X = 0.0)
-      addCyl(0.018, 0.018, 0.076, 10, darkMaskMat, -0.042, 0, 0, mg, false, false).rotation.z = Math.PI / 2;
+      addCyl(0.018, 0.018, 0.016, 10, darkMaskMat, -0.015, 0, 0, mg, false, false).rotation.z = Math.PI / 2;
 
       // Sculpted geometric mask base plate
       if (ms.shape === 'shield') {
@@ -485,7 +503,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
   // ============================================================================
   function buildCoffeeTable(style) {
     const g = new THREE.Group();
-    g.position.set(2.45, 0, 2.55);
+    g.position.set(2.45, 0.016, 2.55);
     aptGroup.add(g);
 
     const id = style.id || 'minimalist';
@@ -494,7 +512,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       // Exact photo match: slim chamfered pale-oak tabletop on delicate matte-black wireframe sled legs
       addAO(0.92, 1.38, 2.45, 2.55, aptGroup, 0.25);
 
-      const paleOakMat = woodMat('#d8c3a3', TEX.oak_light, 0.5);
+      const paleOakMat = mat('#fff8ed', 0.45, 0, { map: TEX.oak_light, bumpMap: TEX.wood_bump, bumpScale: 0.001 });
       const wireMat = mat('#1a1c20', 0.36, 0.86);
 
       // Slim chamfered pale-oak top (top plate + recessed chamfered underside bevel)
@@ -511,7 +529,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
           new THREE.Vector3(0.31, 0.012, sz),
           new THREE.Vector3(0.27, 0.372, sz),
         ];
-        addTube(sledPts, r, wireMat, g, true, true, 20, 8);
+        for (let i = 1; i < sledPts.length; i++) addTube([sledPts[i - 1], sledPts[i]], r, wireMat, g, true, true, 3, 8);
+        for (const x of [-0.31, 0.31]) addCyl(0.013, 0.013, 0.01, 12, wireMat, x, 0.005, sz, g);
         // Delicate diagonal wireframe brace inside each end
         addTube([
           new THREE.Vector3(-0.28, 0.372, sz),
@@ -697,6 +716,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       addBook(0.21, 0.022, 0.27, '#e2b858', 0.02, 0.427, 0.28, -0.22, g);
     }
 
+    addAO(1.04, 1.46, 0, 0, g, 0.44);
+    ctx.block(g);
     return g;
   }
 
@@ -717,7 +738,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // --- Long Floating Credenza centered at (+4.52, 0, 2.65), length 3.35m along Z ---
     const credGroup = new THREE.Group();
-    credGroup.position.set(4.52, 0, 2.65);
+    credGroup.position.set(4.51, 0, 2.65);
     mediaGroup.add(credGroup);
 
     addAO(0.58, 3.45, 4.50, 2.65, aptGroup, 0.26);
@@ -731,7 +752,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const cubbyLen = 0.58;  // open warm-oak cubbies at BOTH ends (South & North)
     const centerLen = credLen - cubbyLen * 2; // 2.19m center cabinet doors
 
-    const warmOakMat = woodMat(isInd ? '#8a6242' : '#c69560', TEX.oak_warm, 0.52);
+    const warmOakMat = woodMat(isInd ? '#d8b698' : '#fff2df', TEX.oak_light, 0.48);
     const lightOakMat = woodMat(style.woodLight || '#d8be98', TEX.oak_light, 0.54);
     const darkWalnutMat = woodMat(style.woodDark || '#523827', TEX.walnut_dark, 0.48);
     const carcassMat = isInd ? darkWalnutMat : isMid ? darkWalnutMat : warmOakMat;
@@ -805,8 +826,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     // Dark recessed interior box behind center doors so gaps read as crisp shadows
     addBox(credDepth - 0.05, innerH, centerLen - 0.01, mat('#15171a', 0.85, 0.05), 0.01, midY, 0, credGroup, false, true);
 
-    const tealDoorMat = mat('#214252', 0.66, 0.08);
-    const blackDoorMat = mat('#1d2024', 0.62, 0.10);
+    const tealDoorMat = mat('#214252', 0.40, 0.03);
+    const blackDoorMat = mat('#1d2024', 0.46, 0.03);
     const brassTabMat = mat('#cda557', 0.28, 0.88);
     const medCreamMat = mat(style.cabinet || '#e7dfd0', 0.78, 0.03);
     const indMetalDoorMat = mat('#272a30', 0.44, 0.78);
@@ -846,7 +867,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // --- Ultra-Thin 75-Inch Black 4K TV at (+4.72, 1.54, 2.65) ---
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(4.72, 1.54, 2.65);
+    tvGroup.position.set(4.653, 1.54, 2.65);
+    ctx.block(credGroup);
     mediaGroup.add(tvGroup);
 
     const tvW = 1.67; // 75" diagonal 16:9 width along Z
@@ -955,8 +977,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // --- Lush Potted Indoor Plant on North End of Credenza at (+4.48, 4.42) ---
     if (shared && typeof shared.buildPlant === 'function') {
-      const plant = shared.buildPlant(4.48, 4.42, style, 1.05);
-      if (plant && !plant.parent) aptGroup.add(plant);
+      const plant = shared.buildPlant(3.90, 4.40, style, 0.98);
+      ctx.block(plant);
     }
 
     return mediaGroup;
@@ -974,21 +996,24 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const wovenBlackMat = fabricMat('#202226', 0.88);
     const cushionPadMat = fabricMat('#32363d', 0.90);
 
-    // --- 1. Round Dark Smoked-Glass Bistro Table at (+2.15, 6.25) ---
+    // Bistro set offset slightly west to leave the slider approach open.
     const tableG = new THREE.Group();
-    tableG.position.set(2.15, 0, 6.25);
+    tableG.position.set(2.04, 0, 6.34);
     balcGroup.add(tableG);
-    addAO(1.12, 1.12, 2.15, 6.25, aptGroup, 0.26);
+    addAO(1.22, 1.22, 0, 0, tableG, 0.35);
 
     const tableH = 0.73;
     const tableR = 0.48;
 
     const smokedGlassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#1a2026'),
+      color: new THREE.Color('#96afb4'),
       roughness: 0.08,
-      metalness: 0.15,
+      metalness: 0,
+      transmission: 0.76,
+      thickness: 0.012,
+      ior: 1.51,
       transparent: true,
-      opacity: 0.74,
+      opacity: 0.93,
       reflectivity: 0.9,
       clearcoat: 0.8,
     });
@@ -1000,9 +1025,9 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // Under-table support rings (upper & mid stabilizer)
     const upperRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.01, 8, 24), blackMetalMat);
-    place(upperRing, 0, tableH - 0.035, 0, Math.PI / 2, 0, 0, tableG);
+    place(upperRing, 0, tableH - 0.063, 0, Math.PI / 2, 0, 0, tableG);
     const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.009, 8, 24), blackMetalMat);
-    place(midRing, 0, 0.28, 0, Math.PI / 2, 0, 0, tableG);
+    place(midRing, 0, 0.32, 0, Math.PI / 2, 0, 0, tableG);
 
     // 4 curved matte-black tubular legs
     for (let i = 0; i < 4; i++) {
@@ -1025,11 +1050,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     addCyl(0.055, 0.048, 0.14, 16, ctx.frostedGlassMat || mat('#eef2f4', 0.35, 0.05, { transparent: true, opacity: 0.65 }), -0.05, tableH + 0.076, -0.04, tableG);
     addCyl(0.022, 0.022, 0.06, 10, mat('#fff4dd', 0.6, 0.0, { emissive: '#ffdfaa', emissiveIntensity: 0.6 }), -0.05, tableH + 0.04, -0.04, tableG, false, false);
 
-    // --- 2. 3 Black Woven Outdoor Lounge/Bistro Chairs around South/East side (Z ~ 5.45..5.65) ---
-    const buildWovenChair = (cx, cz, ry) => {
+    ctx.block(tableG);
+    const buildWovenChair = (cx, cz) => {
       const cg = new THREE.Group();
       cg.position.set(cx, 0, cz);
-      cg.rotation.y = ry;
+      cg.rotation.y = Math.atan2(tableG.position.x - cx, tableG.position.z - cz);
       balcGroup.add(cg);
       addAO(0.66, 0.66, cx, cz, aptGroup, 0.22);
 
@@ -1045,7 +1070,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       ];
       legPos.forEach(([tx, tz, bx, bz]) => {
         addTube([
-          new THREE.Vector3(tx, seatY - 0.02, tz),
+          new THREE.Vector3(tx * 0.78, seatY - 0.012, tz * 0.78),
           new THREE.Vector3(bx, 0.008, bz),
         ], 0.010, blackMetalMat, cg, true, true, 6, 8);
       });
@@ -1081,10 +1106,10 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       });
 
       // Open-weave vertical cord/rattan ribs wrapping the backrest bowl
-      const ribCount = 11;
+      const ribCount = 18;
       for (let r = 1; r < ribCount; r++) {
         const t = r / ribCount;
-        const ang = -Math.PI * 0.08 + t * Math.PI * 1.16;
+        const ang = -Math.PI * 0.12 + t * Math.PI * 1.24;
         const topX = Math.cos(ang) * 0.28;
         const topZ = -Math.sin(ang) * 0.27;
         const topY = seatY + 0.18 + Math.sin(t * Math.PI) * 0.20;
@@ -1098,7 +1123,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       }
 
       // Horizontal woven cross-bands along the curved backrest
-      [0.35, 0.68].forEach((hFrac) => {
+      [0.26, 0.48, 0.70].forEach((hFrac) => {
         const bandPts = [];
         for (let i = 1; i < arcSteps; i++) {
           const t = i / arcSteps;
@@ -1109,23 +1134,23 @@ export function createLivingCoreModels(TEX, ctx, shared) {
         }
         addTube(bandPts, 0.005, wovenBlackMat, cg, false, true, 16, 5);
       });
+      ctx.block(cg);
     };
 
-    // 3 chairs arranged naturally around South/West side of bistro table at (+2.15, 6.25)
-    buildWovenChair(2.72, 5.56, Math.atan2(2.15 - 2.72, 6.25 - 5.56));
-    buildWovenChair(2.08, 5.46, Math.atan2(2.15 - 2.08, 6.25 - 5.46));
-    buildWovenChair(1.42, 5.65, Math.atan2(2.15 - 1.42, 6.25 - 5.65));
+    buildWovenChair(2.14, 7.12);
+    buildWovenChair(1.37, 6.65);
+    buildWovenChair(1.62, 5.63);
 
-    // --- 3. Compact White Storage Cabinet + Warm Wood Top + 2 Ceramic Planters at (+0.22, 6.45) ---
+    // White storage cabinet and planters along the west wall
     const cabG = new THREE.Group();
-    cabG.position.set(0.22, 0, 6.45);
+    cabG.position.set(0.28, 0, 6.97);
     balcGroup.add(cabG);
-    addAO(0.46, 0.96, 0.22, 6.45, aptGroup, 0.25);
+    addAO(0.46, 0.96, 0, 0, cabG, 0.25);
 
     const whiteCabMat = mat('#f2f1ed', 0.48, 0.05);
     const warmWoodTopMat = woodMat('#bd8c58', TEX.oak_warm, 0.52);
-    const cabW = 0.36; // depth along X: world X spans +0.04 .. +0.40
-    const cabD = 0.86; // length along Z: world Z spans 6.02 .. 6.88
+    const cabW = 0.36;
+    const cabD = 0.86;
     const cabH = 0.74;
 
     // 4 short tapered feet
@@ -1138,7 +1163,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     [-0.21, 0.21].forEach((dz) => {
       addRBox(0.018, cabH - 0.04, 0.405, 0.006, 2, whiteCabMat, cabW * 0.5 + 0.006, 0.06 + cabH * 0.5, dz, cabG);
       const handleZ = dz < 0 ? dz + 0.16 : dz - 0.16;
-      addCyl(0.0055, 0.0055, 0.12, 8, blackMetalMat, cabW * 0.5 + 0.025, 0.52, handleZ, cabG);
+        addCyl(0.0055, 0.0055, 0.12, 8, blackMetalMat, cabW * 0.5 + 0.025, 0.52, handleZ, cabG);
+        for (const y of [0.47, 0.57]) addBox(0.02, 0.01, 0.01, blackMetalMat, 0.198, y, handleZ, cabG);
     });
     // Warm wood overhanging countertop at Y = 0.816
     addRBox(cabW + 0.03, 0.032, cabD + 0.04, 0.008, 2, warmWoodTopMat, 0, 0.06 + cabH + 0.016, 0, cabG);
@@ -1152,6 +1178,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       const potMat = mat(potColor, 0.72, 0.04);
       const soilMat = mat('#3a2b20', 0.95, 0.0);
       const foliageMat = mat(leafColor, 0.78, 0.02);
+      addCyl(0.014, 0.018, 0.14, 8, foliageMat, 0, potH + 0.06, 0, pg);
 
       addCyl(potR, potR * 0.80, potH, 22, potMat, 0, potH * 0.5, 0, pg);
       const lip = new THREE.Mesh(new THREE.TorusGeometry(potR, 0.01, 8, 22), potMat);
@@ -1173,7 +1200,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     buildMiniPlanter(-0.22, 0.105, 0.16, '#ebe5da', '#4c7548');
     buildMiniPlanter(0.22, 0.12, 0.20, '#c46c4a', '#3c6340');
 
-    // --- 4. 2 Stylized Parked Bicycles Leaning Neatly along East Wall at (-0.58, 5.95) ---
+    ctx.block(cabG);
+    // Parked bicycles on the plaster side, clear of the cabinet and slider.
     const buildBicycle = (bx, bz, ry, leanZ, frameHex, saddleHex) => {
       const bg = new THREE.Group();
       bg.position.set(bx, 0, bz);
@@ -1260,6 +1288,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       // Crankset chainring & pedals
       const chainring = addCyl(0.072, 0.072, 0.008, 16, blackMetalMat, 0.035, pBB.y, pBB.z, bg, false, false);
       chainring.rotation.z = Math.PI / 2;
+      for (const side of [-1, 1]) {
+        addTube([new THREE.Vector3(side * 0.052, pBB.y, pBB.z), new THREE.Vector3(side * 0.06, pBB.y - side * 0.11, pBB.z + side * 0.02)], 0.009, rimM, bg);
+        addTube([new THREE.Vector3(0.035, pBB.y + side * 0.071, pBB.z), new THREE.Vector3(0.035, wheelY + side * 0.023, rearZ)], 0.003, blackMetalMat, bg);
+      }
+      addCyl(0.013, 0.013, 0.12, 12, rimM, 0, pBB.y, pBB.z, bg).rotation.z = Math.PI / 2;
+      addTube([new THREE.Vector3(0.14, 0.95, 0.29), new THREE.Vector3(0.08, 0.83, 0.45), pHeadBot], 0.003, tireM, bg);
       addBox(0.07, 0.016, 0.06, blackMetalMat, 0.09, pBB.y - 0.11, pBB.z + 0.02, bg, false, false);
       addBox(0.07, 0.016, 0.06, blackMetalMat, -0.09, pBB.y + 0.11, pBB.z - 0.02, bg, false, false);
 
@@ -1268,11 +1302,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
         new THREE.Vector3(-0.02, pBB.y, pBB.z - 0.04),
         new THREE.Vector3(-0.13, 0.01, pBB.z - 0.10),
       ], 0.006, blackMetalMat, bg, false, false, 4, 5);
+      ctx.block(bg);
     };
 
     // Two parked bicycles neatly staggered near (+0.58, 5.95) along West wall, clearing cabinet & bistro chairs
-    buildBicycle(0.58, 5.84, -0.03, 0.06, '#274f5f', '#6b422a');
-    buildBicycle(0.82, 6.06, Math.PI + 0.04, 0.05, '#2b2e34', '#222428');
+    buildBicycle(0.55, 5.89, -0.01, 0.04, '#274f5f', '#6b422a');
+    buildBicycle(0.82, 6.13, Math.PI + 0.01, 0.035, '#2b2e34', '#222428');
 
     // --- 5. Waving Israeli Flag on Angled Brushed-Aluminum Pole at (+4.25, 1.55, 6.95) ---
     const flagGroup = new THREE.Group();
@@ -1282,10 +1317,9 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const aluMat = mat('#ced4dc', 0.26, 0.88);
     const clampMat = mat('#2a2d33', 0.42, 0.80);
 
-    // Pole runs diagonally upward & inward from East/North railing corner clamp (+0.36, -0.50, +0.42)
-    // to finial tip (-0.24, +0.44, -0.26) in local coordinates around (+4.25, 1.55, 6.95)
-    const poleStart = new THREE.Vector3(0.36, -0.50, 0.42);
-    const poleEnd = new THREE.Vector3(-0.24, 0.44, -0.26);
+    // Attach the clamp to the actual east top rail.
+    const poleStart = new THREE.Vector3(0.50, -0.46, 0.42);
+    const poleEnd = new THREE.Vector3(0.13, 0.65, -0.04);
     const poleVec = new THREE.Vector3().subVectors(poleEnd, poleStart);
     const poleLen = poleVec.length();
     const poleMid = new THREE.Vector3().addVectors(poleStart, poleEnd).multiplyScalar(0.5);
@@ -1340,7 +1374,9 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const hoistCenter = new THREE.Vector3().lerpVectors(poleStart, poleEnd, 0.72);
     flagMesh.position.copy(hoistCenter);
     // Slight angle so the waving Israeli flag reads prominently from both the living room & balcony
-    flagMesh.rotation.set(0.08, Math.PI - 0.52, -0.42);
+    const up = poleVec.clone().normalize();
+    const across = new THREE.Vector3(-1, 0, -0.22).projectOnPlane(up).normalize();
+    flagMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, across.clone().cross(up)));
     flagGroup.add(flagMesh);
 
     // 2 small white tie-rings securing hoist edge to the brushed-aluminum pole
@@ -1348,10 +1384,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       const rp = new THREE.Vector3().lerpVectors(poleStart, poleEnd, frac);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.004, 6, 14), mat('#f2f2ef', 0.6, 0.05));
       ring.position.copy(rp);
-      ring.quaternion.copy(poleMesh.quaternion);
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), up);
       flagGroup.add(ring);
     });
 
+    ctx.block(flagGroup);
     return balcGroup;
   }
 

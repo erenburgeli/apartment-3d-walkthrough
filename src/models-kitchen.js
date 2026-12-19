@@ -49,9 +49,16 @@ export function createKitchenModels(TEX, ctx, shared) {
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
     addMesh(new RoundedBoxGeometry(0.44, 0.036, 0.42, 3, 0.015), seatMat, 0, 0.45, 0.01, g);
-    addMesh(new RoundedBoxGeometry(0.42, 0.36, 0.03, 3, 0.012), seatMat, 0, 0.64, -0.19, g).rotation.x = -0.12;
+    const shell = new RoundedBoxGeometry(0.42, 0.36, 0.03, 5, 0.012);
+    const pos = shell.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) + 1.5 * pos.getX(i) ** 2);
+    shell.computeVertexNormals();
+    addMesh(shell, seatMat, 0, 0.64, -0.19, g).rotation.x = -0.12;
     [[-0.17, 0.16, -0.21, 0.22], [0.17, 0.16, 0.21, 0.22], [-0.16, -0.15, -0.21, -0.21], [0.16, -0.15, 0.21, -0.21]]
-      .forEach(([tx, tz, bx, bz]) => addSeg(new THREE.Vector3(tx, 0.43, tz), new THREE.Vector3(bx, 0.01, bz), 0.013, legMat, g));
+      .forEach(([tx, tz, bx, bz]) => {
+        addSeg(new THREE.Vector3(tx, 0.436, tz), new THREE.Vector3(bx, 0.01, bz), 0.013, legMat, g);
+        addCyl(0.014, 0.017, 0.012, 10, wireMat, bx, 0.006, bz, g);
+      });
     [
       [[-0.19, 0.18, 0.19], [0.19, 0.18, -0.18]], [[0.19, 0.18, 0.19], [-0.19, 0.18, -0.18]],
       [[-0.19, 0.18, 0.19], [0.19, 0.18, 0.19]], [[-0.19, 0.18, -0.18], [0.19, 0.18, -0.18]],
@@ -60,33 +67,14 @@ export function createKitchenModels(TEX, ctx, shared) {
       [[-0.16, 0.43, -0.15], [0, 0.18, 0]], [[0.16, 0.43, -0.15], [0, 0.18, 0]],
     ].forEach(([a, b]) => addSeg(new THREE.Vector3(...a), new THREE.Vector3(...b), 0.0045, wireMat, g, false));
     parent.add(g);
+    addAO(0.59, 0.59, x, z, parent, 0.33);
+    ctx.block(g);
     return g;
-  }
-
-  function placeDiningChair(parent, x, z, rotY, style, seatMat, legMat, wireMat) {
-    if (shared && typeof shared.buildChair === 'function') {
-      try {
-        const args = (shared.buildChair.toString().match(/\(([^)]*)\)/)?.[1] || '')
-          .split(',').map((s) => s.trim().split('=')[0].trim()).filter(Boolean);
-        let res = null;
-        if (args.length <= 1 || args[0] === 'style') res = shared.buildChair(style);
-        else if (args[0] === 'x' && args[1] === 'z') res = args[3] === 'style' ? shared.buildChair(x, z, rotY, style, parent) : shared.buildChair(x, z, rotY, seatMat, legMat, parent);
-        else if (args[0] === 'x' && args[1] === 'y') res = args[4] === 'style' ? shared.buildChair(x, 0, z, rotY, style, parent) : shared.buildChair(x, 0, z, rotY, seatMat, legMat, parent);
-        else res = shared.buildChair(seatMat, legMat);
-        if (res && res.isObject3D) {
-          if (args[0] !== 'x') { res.position.set(x, 0, z); res.rotation.y = rotY; }
-          if (!res.parent) parent.add(res);
-          return res;
-        }
-        if (args[0] === 'x') return res;
-      } catch { /* fallback below */ }
-    }
-    return buildEiffelChair(parent, x, z, rotY, seatMat, legMat, wireMat);
   }
 
   function buildDiningSet(style) {
     const g = new THREE.Group(), cg = new THREE.Group();
-    const tx = 3.85, tz = -0.70, tw = 0.92, tl = 1.65, th = 0.75;
+    const tx = 3.75, tz = -0.75, tw = 0.80, tl = 1.46, th = 0.75;
     const id = style?.id || 'minimalist';
     const lightCol = style?.lightColor || 0xffe2b0;
 
@@ -100,7 +88,7 @@ export function createKitchenModels(TEX, ctx, shared) {
         ? mkMat(style?.woodDark || 0x5c3d28, 0.48, 0.06, TEX.walnut_dark)
         : blackMat;
 
-    // White oval / pill dining table (0.92m X x 1.65m Z, height 0.75m)
+    // White oval with a rolled perimeter, leaving an aisle into the gallery.
     const r = tw / 2, straightHalf = (tl - tw) / 2;
     const pill = new THREE.Shape();
     pill.absarc(0, straightHalf, r, 0, Math.PI, false);
@@ -110,6 +98,7 @@ export function createKitchenModels(TEX, ctx, shared) {
     });
     topGeo.rotateX(Math.PI / 2);
     addMesh(topGeo, topMat, tx, th - 0.006, tz, g, true, true);
+    ctx.addCollider(tx - r - 0.008, tx + r + 0.008, tz - tl / 2, tz + tl / 2);
     addBox(0.30, 0.028, 1.02, legMat, tx, th - 0.05, tz, g, true, false);
 
     // Splayed V-legs & cross stretchers
@@ -127,11 +116,11 @@ export function createKitchenModels(TEX, ctx, shared) {
     addSeg(new THREE.Vector3(tx, 0.34, tz - 0.50), new THREE.Vector3(tx, 0.34, tz + 0.50), 0.016, legMat, g);
     addAO(1.18, 1.88, tx, tz, g, 0.30);
 
-    // 4 sculpted black Eiffel chairs (2 West, 2 East)
+    // Keep the northeast corner open to the gallery.
     [
-      [tx - 0.56, tz - 0.38, Math.PI / 2 + 0.05], [tx - 0.56, tz + 0.38, Math.PI / 2 - 0.04],
-      [tx + 0.54, tz - 0.38, -Math.PI / 2 - 0.05], [tx + 0.54, tz + 0.38, -Math.PI / 2 + 0.06],
-    ].forEach(([cx, cz, ry]) => placeDiningChair(g, cx, cz, ry, style, seatMat, legMat, blackMat));
+      [tx - 0.60, -0.93, Math.PI / 2 + 0.05], [tx - 0.60, -0.35, Math.PI / 2 - 0.04],
+      [tx + 0.60, -1.16, -Math.PI / 2 - 0.05], [tx, 0.11, Math.PI + 0.06],
+    ].forEach(([cx, cz, ry]) => buildEiffelChair(g, cx, cz, ry, seatMat, legMat, blackMat));
 
     // Wooden tray + yellow ceramic vase + green botanical plant centerpiece
     const trayY = th + 0.008;
@@ -176,7 +165,7 @@ export function createKitchenModels(TEX, ctx, shared) {
         addMesh(new THREE.SphereGeometry(0.044, 14, 12), milkMat, tip.x, tip.y, tip.z, cg, false, false);
       }
     } else {
-      const soffitY = H - 0.30, wx = 4.72, boxY = 1.48, boxZ = -1.45;
+      const soffitY = H - 0.31, wx = 4.714, boxY = 1.48, boxZ = -1.45;
       addRotCyl(0.062, 0.062, 0.032, 20, blackMat, wx, boxY, boxZ, 0, 0, Math.PI / 2, cg);
       addRotCyl(0.052, 0.052, 0.035, 16, mkMat(0x282a30, 0.5, 0.4), wx - 0.001, boxY, boxZ, 0, 0, Math.PI / 2, cg);
       [
@@ -193,6 +182,8 @@ export function createKitchenModels(TEX, ctx, shared) {
         addCyl(0.0032, 0.0032, d, 8, blackMat, px, soffitY - d / 2, pz, cg, false, false);
         const py = soffitY - d - 0.075;
         addCyl(0.032, 0.032, 0.155, 16, blackMat, px, py, pz, cg, true, false);
+        addCyl(0.012, 0.018, 0.029, 16, blackMat, px, py + 0.085, pz, cg, false, false);
+        addCyl(0.033, 0.033, 0.008, 24, steelMat, px, py - 0.064, pz, cg, false, false);
         addCyl(0.025, 0.025, 0.012, 14, bulbMat, px, py - 0.074, pz, cg, false, false);
       });
     }
@@ -217,34 +208,37 @@ export function createKitchenModels(TEX, ctx, shared) {
     const ovenGlassMat = mkMat(0x101114, 0.10, 0.35);
     const ledMat = mkMat(lightCol, 0.15, 0.0, null, { emissive: lightCol, emissiveIntensity: 2.2 });
 
-    // 1. CENTRAL LONGITUDINAL WATERFALL ISLAND (X = +2.50, Z = -2.25, 1.05m X x 2.35m Z)
-    const ix = 2.50, iz = -2.25, iw = 1.05, il = 2.35, ih = 0.90;
+    // Longitudinal island with recessed knee space on both stool sides.
+    const ix = 2.56, iz = -2.25, iw = 1.00, il = 2.00, ih = 0.90;
     const islandWoodMat = id === 'minimalist'
-      ? mkMat(0xd6d1c8, 0.68, 0.04, TEX.weathered_wood_island)
+      ? mkMat(0xf4f2ef, 0.54, 0, TEX.weathered_wood_island, { bumpMap: TEX.wood_bump, bumpScale: 0.002 })
       : id === 'japandi' ? mkMat(style?.woodLight || 0xd6ba92, 0.56, 0.04, TEX.oak_light)
         : id === 'mediterranean' ? mkMat(style?.woodLight || 0xc99f70, 0.60, 0.04, TEX.oak_warm)
           : mkMat(style?.woodDark || 0x5c3e2b, 0.52, 0.06, TEX.walnut_dark);
 
-    addBox(iw - 0.18, 0.09, il - 0.16, toeMat, ix, 0.045, iz, g, false, true);
-    addBox(iw - 0.08, 0.74, il - 0.08, islandWoodMat, ix, 0.46, iz, g, true, true);
-    addBox(iw - 0.02, 0.76, 0.036, islandWoodMat, ix, 0.47, iz + il / 2 - 0.022, g, true, true);
-    addBox(0.032, 0.76, il - 0.04, islandWoodMat, ix - iw / 2 + 0.024, 0.47, iz, g, true, true);
-    addBox(0.032, 0.76, il - 0.04, islandWoodMat, ix + iw / 2 - 0.024, 0.47, iz, g, true, true);
+    ctx.addCollider(ix - iw / 2, ix + iw / 2, iz - il / 2, iz + il / 2);
+    addBox(0.52, 0.09, il - 0.16, toeMat, ix, 0.045, iz, g, false, true);
+    addBox(0.62, 0.75, il - 0.10, islandWoodMat, ix, 0.465, iz, g);
+    for (const s of [-1, 1]) {
+      addRBox(iw, 0.847, 0.05, 0.005, 3, islandWoodMat, ix, 0.4235, iz + s * (il / 2 - 0.025), g);
+    }
     if (id !== 'minimalist') {
       const slatZ = new THREE.BoxGeometry(0.018, 0.74, 0.016), slatX = new THREE.BoxGeometry(0.016, 0.74, 0.018);
       for (let sx = -iw / 2 + 0.04; sx <= iw / 2 - 0.04; sx += 0.038) addMesh(slatZ, islandWoodMat, ix + sx, 0.47, iz + il / 2 - 0.002, g, false, true);
       for (let sz = -il / 2 + 0.05; sz <= il / 2 - 0.05; sz += 0.042) {
-        addMesh(slatX, islandWoodMat, ix - iw / 2 + 0.006, 0.47, iz + sz, g, false, true);
-        addMesh(slatX, islandWoodMat, ix + iw / 2 - 0.006, 0.47, iz + sz, g, false, true);
+        addMesh(slatX, islandWoodMat, ix - 0.313, 0.47, iz + sz, g, false, true);
+        addMesh(slatX, islandWoodMat, ix + 0.313, 0.47, iz + sz, g, false, true);
       }
     }
-    addBox(iw - 0.04, 0.012, il - 0.04, seamMat, ix, 0.842, iz, g, false, false);
-    addRBox(iw, 0.054, il, 0.008, 3, quartzMat, ix, ih - 0.027, iz, g, true, true);
+    addBox(0.61, 0.012, il - 0.10, seamMat, ix, 0.842, iz, g, false, false);
+    addRBox(iw, 0.054, il, 0.006, 3, id === 'minimalist' ? islandWoodMat : quartzMat, ix, ih - 0.027, iz, g);
     addAO(iw + 0.24, il + 0.24, ix, iz, g, 0.34);
 
     // 4 slim black wireframe barstools (2 West, 2 East)
     const padMat = mkMat(0x1f2024, 0.45, 0.08);
-    [[ix - 0.69, iz + 0.46, Math.PI / 2], [ix - 0.69, iz - 0.34, Math.PI / 2], [ix + 0.69, iz + 0.46, -Math.PI / 2], [ix + 0.69, iz - 0.34, -Math.PI / 2]]
+    // Stagger the west pair past the pillar return so the cook can reach both work aisles.
+    [[ix - 0.56, -2.32, Math.PI / 2], [ix - 0.56, -2.91, Math.PI / 2],
+      [ix + 0.59, iz + 0.42, -Math.PI / 2], [ix + 0.59, iz - 0.42, -Math.PI / 2]]
       .forEach(([sx, sz, ry]) => {
         const sg = new THREE.Group(), sh = 0.65;
         sg.position.set(sx, 0, sz);
@@ -258,7 +252,11 @@ export function createKitchenModels(TEX, ctx, shared) {
           [[-0.17, sh + 0.16, -0.18], [0.17, sh + 0.16, -0.18]], [[-0.17, sh + 0.08, -0.165], [0.17, sh + 0.08, -0.165]],
         ].forEach(([a, b]) => addSeg(new THREE.Vector3(...a), new THREE.Vector3(...b), 0.006, blackMat, sg, false));
         addMesh(new RoundedBoxGeometry(0.35, 0.024, 0.32, 3, 0.01), padMat, 0, sh + 0.01, 0, sg, true, true);
+        for (let i = -3; i <= 3; i++) addSeg(new THREE.Vector3(i * 0.042, sh, -0.15), new THREE.Vector3(i * 0.042, sh + 0.16, -0.18), 0.0035, blackMat, sg);
+        for (const x of [-0.20, 0.20]) for (const z of [-0.18, 0.18]) addCyl(0.01, 0.013, 0.012, 10, padMat, x, 0.006, z, sg);
+        addAO(0.54, 0.54, sx, sz, g, 0.34);
         g.add(sg);
+        ctx.block(sg);
       });
 
     // Geometric black wire fruit bowl + colorful 3D fruit
@@ -302,7 +300,7 @@ export function createKitchenModels(TEX, ctx, shared) {
     const paperMat = mkMat(0xf7efe0, 0.88, 0.0, null, { emissive: lightCol, emissiveIntensity: 0.95, side: THREE.DoubleSide });
     const rattanMat = mkMat(0xb98a52, 0.82, 0.02, TEX.oak_warm, { side: THREE.DoubleSide });
 
-    [-1.45, -2.25, -3.05].forEach((pz, idx) => {
+    [-1.57, -2.25, -2.93].forEach((pz, idx) => {
       const stemMat = id === 'midcentury' ? brassMat : blackMat, cordLen = H - py - 0.15;
       addCyl(0.045, 0.045, 0.018, 16, stemMat, ix, H - 0.01, pz, cg, false, false);
       addCyl(0.0035, 0.0035, cordLen, 8, stemMat, ix, H - cordLen / 2, pz, cg, false, false);
@@ -330,13 +328,14 @@ export function createKitchenModels(TEX, ctx, shared) {
         addCyl(0.016, 0.026, 0.11, 14, brassMat, ix, py + 0.15, pz, cg, false, false);
         addMesh(new THREE.SphereGeometry(0.13, 20, 16), milkGlowMat, ix, py, pz, cg, false, false);
       } else {
-        addMesh(new THREE.SphereGeometry(0.142, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.47), idx === 1 ? blackMat : whiteGlobeMat, ix, py + 0.007, pz, cg, true, false);
-        addMesh(new THREE.SphereGeometry(0.142, 22, 14, 0, Math.PI * 2, Math.PI * 0.53, Math.PI * 0.47), whiteGlobeMat, ix, py - 0.007, pz, cg, true, false);
-        addMesh(new THREE.SphereGeometry(0.048, 12, 10), ledMat, ix, py, pz, cg, false, false);
+        addMesh(new THREE.SphereGeometry(0.142, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), idx === 1 ? blackMat : whiteGlobeMat, ix, py + 0.007, pz, cg, true, false);
+        addMesh(new THREE.SphereGeometry(0.142, 40, 20, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), whiteGlobeMat, ix, py - 0.007, pz, cg, true, false);
+        addCyl(0.139, 0.139, 0.015, 40, milkGlowMat, ix, py, pz, cg, false, false);
+        addCyl(0.012, 0.021, 0.032, 20, stemMat, ix, py + 0.159, pz, cg, false, false);
       }
     });
 
-    const ty = H - 0.032;
+    const ty = H - 0.013;
     addBox(0.034, 0.026, 2.20, blackMat, 3.35, ty, -2.62, cg, false, false);
     addBox(2.02, 0.026, 0.034, blackMat, 2.35, ty, -3.70, cg, false, false);
     [
@@ -346,6 +345,7 @@ export function createKitchenModels(TEX, ctx, shared) {
       const sp = new THREE.Group(), head = new THREE.Group();
       sp.position.set(sx, ty - 0.02, sz);
       addBox(0.032, 0.018, 0.046, blackMat, 0, 0, 0, sp, false, false);
+      addCyl(0.006, 0.006, 0.028, 10, blackMat, 0, -0.017, 0, sp);
       head.position.set(0, -0.04, 0);
       head.rotation.set(tzRot, 0, -txRot);
       addCyl(0.026, 0.026, 0.095, 14, blackMat, 0, -0.025, 0, head, false, false);
@@ -354,22 +354,29 @@ export function createKitchenModels(TEX, ctx, shared) {
       cg.add(sp);
     });
 
-    // 3. SOUTH BACK TALL CABINETRY WALL (Z = -4.28, X = +1.22..+4.68)
-    const sz = -4.28, sDepth = 0.62, sFront = sz + sDepth / 2, tallH = H - 0.11;
+    // Tall run starts at the interior plaster face, not the wall centre.
+    const sz = -4.22, sDepth = 0.62, sFront = sz + sDepth / 2, tallH = H - 0.11;
+    ctx.addCollider(1.22, 4.68, -4.53, sFront + 0.07);
     addBox(3.46, 0.09, sDepth - 0.06, toeMat, 2.95, 0.045, sz - 0.02, g, false, true);
-    // West tall handleless cabinet (X = +1.22..+1.56)
-    addBox(0.34, tallH, sDepth, cabMat, 1.39, 0.09 + tallH / 2, sz, g, true, true);
-    [1.225, 1.56].forEach((sx) => addBox(0.005, tallH - 0.02, 0.008, seamMat, sx, 0.09 + tallH / 2, sFront + 0.001, g, false, false));
-
-    // Side-by-side brushed stainless fridge at X = +1.95 (X = +1.56..+2.34)
-    const fx = 1.95;
-    addBox(0.78, 2.04, sDepth + 0.02, steelMat, fx, 1.06, sz + 0.01, g, true, true);
-    addBox(0.78, H - 2.12, sDepth, cabMat, fx, 2.11 + (H - 2.12) / 2, sz, g, true, true);
-    addBox(0.010, 2.02, 0.014, seamMat, fx + 0.04, 1.06, sFront + 0.022, g, false, false);
-    addCyl(0.009, 0.009, 0.92, 10, chromeMat, fx + 0.085, 1.22, sFront + 0.052, g, false, false);
-    addCyl(0.009, 0.009, 0.92, 10, chromeMat, fx - 0.015, 1.22, sFront + 0.052, g, false, false);
-    addBox(0.18, 0.28, 0.022, ovenGlassMat, fx + 0.22, 1.32, sFront + 0.018, g, false, false);
-    addBox(0.09, 0.024, 0.006, mkMat(0x88ccff, 0.2, 0, null, { emissive: 0x55aaff, emissiveIntensity: 0.9 }), fx + 0.22, 1.41, sFront + 0.030, g, false, false);
+    // Two independent stainless columns, each with a freezer drawer and snapshots.
+    for (const s of [-1, 1]) {
+      const fx = 1.78 + s * 0.278;
+      addRBox(0.55, 2.01, sDepth, 0.012, 3, steelMat, fx, 1.095, sz, g);
+      addBox(0.55, H - 2.12, sDepth, cabMat, fx, 2.11 + (H - 2.12) / 2, sz, g);
+      for (const [h, y] of [[0.548, 0.37], [1.44, 1.374]]) {
+        addRBox(0.544, h, 0.034, 0.009, 3, steelMat, fx, y, sFront + 0.016, g);
+      }
+      const hx = fx - s * 0.211;
+      addCyl(0.009, 0.009, 0.92, 16, chromeMat, hx, 1.22, sFront + 0.062, g);
+      for (const y of [0.79, 1.65]) addBox(0.016, 0.016, 0.034, steelMat, hx, y, sFront + 0.047, g);
+      for (let i = 0; i < 6; i++) {
+        const x = fx + s * (i % 2 ? 0.13 : -0.063);
+        const y = 1.05 + Math.floor(i / 2) * 0.262 + Math.sin(i + s) * 0.05;
+        const snap = addBox(0.145, 0.167, 0.004, mkMat(0xffffff, 0.35, 0, TEX.snapshots[(i + s + 1) % 6]), x, y, sFront + 0.035, g);
+        snap.rotation.z = Math.sin(i * 2 + s) * 0.148;
+        addRotCyl(0.015, 0.015, 0.01, 16, mkMat([0xe36c55, 0x429197, 0xf4ba47][i % 3]), x, y + 0.067, sFront + 0.04, Math.PI / 2, 0, 0, g);
+      }
+    }
 
     // Built-in black double oven & microwave stack next to fridge at X = +2.65 (X = +2.34..+2.96) + filler panel (X = +2.96..+3.05)
     const ox = 2.65;
@@ -390,8 +397,8 @@ export function createKitchenModels(TEX, ctx, shared) {
     addBox(1.63, 0.77, sDepth, cabMat, 3.865, 0.475, sz, g, true, true);
     [3.06, 3.60, 4.15].forEach((sx) => addBox(0.005, 0.76, 0.008, seamMat, sx, 0.475, sFront + 0.001, g, false, false));
     addBox(1.63, 0.042, sDepth + 0.02, quartzMat, 3.865, 0.881, sz + 0.01, g, true, true);
-    addBox(1.63, 0.62, 0.016, quartzMat, 3.865, 1.21, -4.585, g, false, true);
-    const upperDepth = 0.36, upperZ = -4.41, topBandH = Math.max(0.35, H - 1.90);
+    addBox(1.63, 0.62, 0.016, quartzMat, 3.865, 1.21, -4.522, g, false, true);
+    const upperDepth = 0.36, upperZ = -4.35, topBandH = Math.max(0.35, H - 1.90);
     addBox(1.63, topBandH, upperDepth, whiteCabMat, 3.865, 1.88 + topBandH / 2, upperZ, g, true, true);
     addBox(0.53, 0.38, upperDepth, whiteCabMat, 4.415, 1.69, upperZ, g, true, true);
     [3.60, 4.15].forEach((sx) => addBox(0.005, topBandH - 0.02, 0.008, seamMat, sx, 1.88 + topBandH / 2, upperZ + upperDepth / 2 + 0.001, g, false, false));
@@ -400,16 +407,19 @@ export function createKitchenModels(TEX, ctx, shared) {
     addBox(1.08, 0.008, 0.012, ledMat, 3.60, 1.495, upperZ + 0.08, g, false, false);
 
     // 4. EAST L-COUNTERTOP (X = +4.45, Z = -4.25..-1.55) facing WEST (-X)
-    const eastX = 4.45, eastDepth = 0.64, eastFront = eastX - eastDepth / 2;
-    addBox(eastDepth - 0.08, 0.09, 2.42, toeMat, eastX + 0.03, 0.045, -2.76, g, false, true);
-    addBox(eastDepth, 0.77, 2.42, cabMat, eastX, 0.475, -2.76, g, true, true);
+    const eastX = 4.43, eastDepth = 0.60, eastFront = eastX - eastDepth / 2;
+    ctx.addCollider(4.11, 4.73, -3.91, -1.55);
+    addBox(eastDepth - 0.08, 0.09, 2.36, toeMat, eastX + 0.03, 0.045, -2.73, g, false, true);
+    addBox(eastDepth, 0.59, 2.36, cabMat, eastX, 0.385, -2.73, g);
+    addBox(0.04, 0.18, 2.36, cabMat, eastFront + 0.02, 0.77, -2.73, g);
+    addBox(0.56, 0.18, 0.04, cabMat, eastX + 0.02, 0.77, -1.57, g);
     [-3.65, -3.00, -2.35, -1.70].forEach((cz) => addBox(0.008, 0.76, 0.005, seamMat, eastFront - 0.001, 0.475, cz, g, false, false));
 
     // Quartz top framing undermount stainless sink at Z = -2.35
     const sinkZ = -2.35, sinkW = 0.40, sinkL = 0.58;
-    addBox(eastDepth + 0.02, 0.042, 1.32, quartzMat, eastX - 0.01, 0.881, -3.30, g, true, true);
+    addBox(eastDepth + 0.02, 0.042, 1.25, quartzMat, eastX - 0.01, 0.881, -3.265, g, true, true);
     addBox(eastDepth + 0.02, 0.042, 0.51, quartzMat, eastX - 0.01, 0.881, -1.805, g, true, true);
-    addBox(0.14, 0.042, sinkL, quartzMat, 4.70, 0.881, sinkZ, g, true, true);
+    addBox(0.10, 0.042, sinkL, quartzMat, 4.68, 0.881, sinkZ, g, true, true);
     addBox(0.13, 0.042, sinkL, quartzMat, 4.175, 0.881, sinkZ, g, true, true);
 
     // Recessed undermount sink + gooseneck chrome faucet (TubeGeometry) + soap dispenser
@@ -431,7 +441,7 @@ export function createKitchenModels(TEX, ctx, shared) {
     addSeg(new THREE.Vector3(4.68, 1.052, sinkZ + 0.34), new THREE.Vector3(4.635, 1.045, sinkZ + 0.34), 0.005, chromeMat, g, false);
 
     // 5-burner gas cooktop + kettle + cutting board at Z = -3.55
-    const hz = -3.55;
+    const hz = -3.50;
     addBox(0.49, 0.014, 0.76, ovenGlassMat, 4.44, 0.909, hz, g, true, true);
     [[0, 0, 0.056], [-0.12, -0.23, 0.040], [0.12, -0.23, 0.036], [-0.12, 0.23, 0.036], [0.12, 0.23, 0.044]].forEach(([dx, dz, br]) => {
       addCyl(br, br * 1.06, 0.016, 16, blackMat, 4.44 + dx, 0.922, hz + dz, g, false, false);
@@ -441,7 +451,7 @@ export function createKitchenModels(TEX, ctx, shared) {
     for (let k = -1; k <= 1; k += 2) addBox(0.010, 0.008, 0.68, blackMat, 4.44 + k * 0.12, 0.936, hz, g, false, false);
     for (let k = 0; k < 5; k++) addCyl(0.014, 0.016, 0.016, 12, steelMat, 4.225, 0.922, hz - 0.24 + k * 0.12, g, false, false);
 
-    const kx = 4.55, kz = hz + 0.22;
+    const kx = 4.55, kz = hz + 0.20;
     addCyl(0.055, 0.088, 0.125, 18, blackMat, kx, 1.00, kz, g, true, false);
     addCyl(0.052, 0.055, 0.016, 16, steelMat, kx, 1.068, kz, g, false, false);
     addMesh(new THREE.SphereGeometry(0.014, 10, 8), oakWarmMat, kx, 1.084, kz, g, false, false);

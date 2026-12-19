@@ -144,22 +144,25 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     return g;
   }
 
-  // 1. MAIN BATHROOM (X: -3.8..-1.4, Z: -3.0..-0.4) & LAUNDRY (Z: -4.6..-3.0)
+  // 1. MAIN BATHROOM (X: 6.2..8.6, Z: -3.85..-1.25) & LAUNDRY (Z: -5.45..-3.85)
   function buildMainBathroomAndLaundry(style = {}) {
-    const ceramicM = mat(0xf7f7f5, 0.14, 0.04);
+    const ceramicM = new THREE.MeshPhysicalMaterial({ color: 0xf7f7f5, roughness: 0.21, clearcoat: 0.55, clearcoatRoughness: 0.12 });
     const whiteMat = mat(0xf4f4f1, 0.34);
     const vanityM = style.id === 'minimalist' && TEX.weathered_wood_island
       ? mat(0xffffff, 0.62, 0.02, { map: TEX.weathered_wood_island })
       : mat(style.vanity || 0x9b9286, 0.58, 0.02, TEX.weathered_wood_island ? { map: TEX.weathered_wood_island } : undefined);
 
     // Dark navy plush bath mat on wood-plank tile floor
-    const matM = mat(0x1b2842, 0.94, 0, TEX.fabric_weave ? { map: TEX.fabric_weave } : undefined);
-    rbox(aptGroup, 0.56, 0.022, 0.84, 0.01, matM, 10.55, 0.011, -2.00, false);
+    const matM = mat(0x1b2842, 0.94, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.005 });
+    rbox(aptGroup, 0.56, 0.022, 0.84, 0.01, matM, 7.56, 0.011, -2.00, false);
 
-    // LEFT (East) wall: Floating 2-drawer vanity at (11.48, -2.10), facing West (-X)
-    const van = grp(11.48, 0, -2.10);
+    // East cladding face at X=8.518
+    const van = grp(8.228, 0, -2.10);
     ao(van, 0.58, 1.12, 0.04, 0);
-    rbox(van, 0.50, 0.52, 1.04, 0.01, vanityM, 0.03, 0.55, 0);
+    // Leave the bowl well open above drawer height.
+    rbox(van, 0.50, 0.41, 1.04, 0.01, vanityM, 0.03, 0.495, 0);
+    for (const side of [-1, 1]) rbox(van, 0.50, 0.11, 0.24, 0.004, vanityM, 0.03, 0.755, side * 0.40);
+    box(van, 0.014, 0.51, 1.02, mat(0x413a35, 0.64), -0.21, 0.55, 0);
     // Two distinct drawer fronts with recessed shadow line & slim chrome pulls
     for (const dy of [0.42, 0.685]) {
       rbox(van, 0.024, 0.242, 1.02, 0.006, vanityM, -0.228, dy, 0);
@@ -185,7 +188,7 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     cyl(van, 0.032, 0.036, 0.11, 16, mat(0xdcd9d0, 0.35), 0.16, 0.905, 0.38);
     cyl(van, 0.007, 0.007, 0.035, 10, mChrome, 0.16, 0.975, 0.38);
     // 3 white hanging toothbrush holder cups with colorful toothbrushes
-    box(van, 0.016, 0.018, 0.34, mChrome, 0.27, 1.03, -0.35);
+    box(van, 0.03, 0.018, 0.34, mChrome, 0.275, 1.03, -0.35);
     const brushCols = [[0x2b8be6, 0xff6b6b], [0x34c38f, 0xf7b731], [0x9b6dff, 0x45aaf2]];
     for (let i = 0; i < 3; i++) {
       const bz = -0.45 + i * 0.10;
@@ -199,8 +202,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       }
     }
 
-    // Wide backlit mirror with slim white shelf above at (11.72, 1.55, -2.10)
-    const mir = grp(11.72, 1.55, -2.10);
+    // Wide backlit mirror with slim white shelf above
+    const mir = grp(8.476, 1.60, -2.10);
     const glowM = new THREE.MeshBasicMaterial({ color: style.lightColor || 0xfff0d4 });
     box(mir, 0.014, 0.80, 1.08, glowM, 0.035, 0, 0, false);
     rbox(mir, 0.024, 0.76, 1.04, 0.008, mChrome, 0.01, 0, 0);
@@ -210,8 +213,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     rbox(mir, 0.10, 0.045, 0.22, 0.016, mat(0xd8dfe6, 0.9), -0.03, 0.495, -0.28);
     cyl(mir, 0.028, 0.028, 0.12, 14, mat(0x7c4a21, 0.25, 0.05), -0.03, 0.532, 0.26);
 
-    // Concealed-cistern wall-hung porcelain toilet at (11.38, -3.20)
-    const wc = grp(11.38, 0, -3.20);
+    // Concealed-cistern wall-hung toilet
+    const wc = grp(8.118, 0, -3.20);
     const tileLedgeM = mat(style.bathTile || 0xf2f1ed, 0.28);
     // White tiled cistern wall & slim cap ledge
     box(wc, 0.24, 1.14, 0.96, tileLedgeM, 0.28, 0.57, 0);
@@ -237,47 +240,55 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       const tw = cyl(wc, 0.042, 0.042, 0.15, 14, mat(0xeeede8, 0.92), 0.27, 1.31, -0.27 + t * 0.095);
       tw.rotation.z = Math.PI / 2;
     }
-    buildFallbackPlant(11.65, 1.17, -2.95, 0.56, 0xf2efe9);
+    buildFallbackPlant(8.37, 1.17, -2.95, 0.46, 0xf2efe9);
 
-    // White wall-mounted bathroom heater high on South-East corner (11.45, 2.22, -3.77)
-    const htr = grp(11.45, 2.22, -3.77);
+    // East-wall heater above the cistern
+    const htr = grp(8.458, 2.22, -3.20, -Math.PI / 2);
     rbox(htr, 0.52, 0.19, 0.12, 0.024, whiteMat, 0, 0, 0);
     box(htr, 0.42, 0.055, 0.012, mat(0x2d3138, 0.55), 0, -0.025, 0.058, false);
     box(htr, 0.016, 0.008, 0.014, new THREE.MeshBasicMaterial({ color: 0xff3b30 }), 0.21, 0.045, 0.058, false);
 
-    // RIGHT (West) wall: Built-in white rectangular soaking bathtub (X = 9.82, Z = -3.70..-1.98, L = 1.72, W = 0.78)
-    const tub = grp(9.82, 0, -2.84);
+    // West-wall tub, 72 cm including rim to clear door and handle
+    const tub = grp(6.642, 0, -2.90);
+    tub.scale.x = 0.90;
     const tL = 1.72, tW = 0.78, tH = 0.56;
     // Outer apron & deck rims forming genuine hollow curved recess
     box(tub, 0.06, tH, tL, ceramicM, 0.36, tH / 2, 0);
-    box(tub, 0.08, tH, tL, ceramicM, -0.35, tH / 2, 0);
-    box(tub, tW, tH, 0.11, ceramicM, 0, tH / 2, -tL / 2 + 0.055);
-    box(tub, tW, tH, 0.11, ceramicM, 0, tH / 2, tL / 2 - 0.055);
+    box(tub, 0.09, tH, tL, ceramicM, -0.355, tH / 2, 0);
+    for (const side of [-1, 1]) box(tub, 0.64, tH, 0.11, ceramicM, 0.01, tH / 2, side * (tL / 2 - 0.055));
     box(tub, tW - 0.12, 0.08, tL - 0.18, ceramicM, 0, 0.04, 0);
     // Curved sloped inner backrest + rounded rim lip
     const backSlope = rbox(tub, 0.62, 0.48, 0.06, 0.02, ceramicM, 0, 0.30, tL / 2 - 0.16);
     backSlope.rotation.x = 0.28;
     const frontSlope = rbox(tub, 0.62, 0.48, 0.06, 0.02, ceramicM, 0, 0.30, -tL / 2 + 0.14);
     frontSlope.rotation.x = -0.14;
-    rbox(tub, tW + 0.02, 0.032, 0.10, 0.012, ceramicM, 0, tH, -tL / 2 + 0.05);
-    rbox(tub, tW + 0.02, 0.032, 0.10, 0.012, ceramicM, 0, tH, tL / 2 - 0.05);
+    for (const side of [-1, 1]) rbox(tub, 0.64, 0.032, 0.10, 0.012, ceramicM, 0.005, tH - 0.001, side * (tL / 2 - 0.05));
     rbox(tub, 0.09, 0.032, tL, 0.012, ceramicM, 0.355, tH, 0);
     rbox(tub, 0.10, 0.032, tL, 0.012, ceramicM, -0.35, tH, 0);
     cyl(tub, 0.028, 0.028, 0.008, 16, mChrome, 0, 0.084, -0.56, false);
     // Chrome tub filler spout, mixer plate, wall shower arm & showerhead
-    rbox(tub, 0.016, 0.14, 0.18, 0.005, mChrome, -0.39, 0.76, -0.45);
+    rbox(tub, 0.016, 0.14, 0.18, 0.005, mChrome, -0.392, 0.76, -0.45);
     cyl(tub, 0.014, 0.014, 0.16, 12, mChrome, -0.31, 0.70, -0.45).rotation.z = Math.PI / 2;
     cyl(tub, 0.016, 0.016, 0.04, 12, mChrome, -0.23, 0.68, -0.45);
-    tube(tub, [[-0.40, 2.08, -0.55], [-0.22, 2.08, -0.55], [-0.14, 2.02, -0.55]], 0.011, mChrome, 14, 10);
+    tube(tub, [[-0.40, 2.08, -0.55], [-0.22, 2.08, -0.55], [-0.11, 2.0, -0.55]], 0.011, mChrome, 14, 10);
+    cyl(tub, 0.037, 0.037, 0.012, 24, mChrome, 0, 0.45, -0.658).rotation.x = Math.PI / 2;
+    ao(tub, 0.86, 1.84);
     const head = cyl(tub, 0.03, 0.085, 0.028, 22, mChrome, -0.11, 1.99, -0.55);
     head.rotation.z = 0.25;
+    tube(tub, [[-0.39, 1.15, 0.2], [-0.31, 1.15, 0.2], [-0.31, 1.15, 0.71], [-0.39, 1.15, 0.71]], 0.01, mChrome);
+    const towel = mat(0xc6d1d6, 0.95, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.004 });
+    rbox(tub, 0.035, 0.45, 0.29, 0.016, towel, -0.31, 0.94, 0.46);
+    rbox(tub, 0.019, 0.34, 0.29, 0.009, towel, -0.288, 0.99, 0.46);
+    tube(tub, [[-0.37, 0.77, -0.42], [-0.22, 0.62, -0.18], [-0.26, 0.89, -0.05], [-0.29, 1.41, -0.09]], 0.007, mChrome);
+    cyl(tub, 0.015, 0.012, 0.24, 14, mChrome, -0.29, 1.52, -0.09);
+    cyl(tub, 0.045, 0.046, 0.022, 20, mChrome, -0.29, 1.66, -0.09).rotation.z = Math.PI / 2;
+    box(tub, 0.11, 0.028, 0.04, mChrome, -0.345, 1.45, -0.09);
     // Two minimalist bath bottles on tub corner
     cyl(tub, 0.028, 0.028, 0.14, 14, mat(0x2c3e50, 0.35), -0.33, tH + 0.085, 0.72);
     cyl(tub, 0.024, 0.024, 0.11, 14, mat(0xded9cf, 0.40), -0.33, tH + 0.070, 0.62);
 
-    // LAUNDRY ROOM (X: -3.8..-1.4, Z: -4.6..-3.0)
-    // Stacked front-load white washer & dryer on West side at (9.82, -4.70), facing East (+X)
-    const lnd = grp(9.82, 0, -4.70);
+    // Looking south: machines on the left (+X), linen on the right (-X).
+    const lnd = grp(8.20, 0, -4.74, Math.PI);
     ao(lnd, 0.70, 0.68, 0, 0);
     const darkGlassM = mat(0x161b24, 0.08, 0.25);
     const ledM = new THREE.MeshBasicMaterial({ color: 0x38d9ff });
@@ -303,9 +314,9 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     rbox(lnd, 0.11, 0.23, 0.14, 0.022, mat(0xb59ad6, 0.35), 0.05, 1.84, 0.08);
     cyl(lnd, 0.024, 0.026, 0.04, 14, whiteMat, 0.05, 1.975, 0.08);
 
-    // Tall paneled white linen/utility cabinet on East side at (11.45, -4.70), facing West (-X)
+    // Tall paneled white linen cabinet
     const cabH = Math.min(2.42, H - 0.16);
-    const cab = grp(11.45, 0, -4.70);
+    const cab = grp(6.57, 0, -4.70, Math.PI);
     ao(cab, 0.60, 1.16, 0, 0);
     box(cab, 0.56, cabH, 1.12, whiteMat, 0, cabH / 2, 0);
     for (const sz of [-0.275, 0.275]) {
@@ -317,22 +328,36 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       const hx = sz < 0 ? sz + 0.21 : sz - 0.21;
       cyl(cab, 0.007, 0.007, 0.20, 10, mSteel, -0.312, 1.16, hx);
       cyl(cab, 0.007, 0.007, 0.16, 10, mSteel, -0.312, 0.80, hx);
+      for (const y of [0.73, 0.87, 1.07, 1.25]) box(cab, 0.022, 0.01, 0.01, mSteel, -0.303, y, hx);
     }
+    [van, wc, tub, lnd, cab].forEach(ctx.block);
   }
 
-  // 2. HOME OFFICE (X: -3.6..-0.2, Z: 1.0..4.4)
+  function slidingWardrobe(x, z, width, finish) {
+    const g = grp(x, 0, z, Math.PI);
+    box(g, width, H - 0.04, 0.49, finish, 0, H / 2, -0.03);
+    for (const y of [0.018, H - 0.018]) box(g, width, 0.036, 0.55, mSteel, 0, y, 0);
+    for (const s of [-1, 1]) {
+      const face = 0.245 + s * 0.014;
+      rbox(g, width / 2 + 0.006, H - 0.074, 0.024, 0.005, finish, s * width / 4, H / 2, face);
+      box(g, 0.012, H - 0.10, 0.014, mSteel, s * 0.024, H / 2, face + 0.012);
+    }
+    ctx.block(g);
+  }
+
+  // 2. HOME OFFICE (X: 5.0..8.4, Z: 0.05..3.8)
   function buildHomeOffice(style = {}) {
     const woodDarkM = mat(style.woodDark || 0x5c4230, 0.44, 0.04, TEX.walnut_dark ? { map: TEX.walnut_dark } : undefined);
     const metalM = mat(style.metal || 0x26282e, style.metalRough ?? 0.34, style.metalness ?? 0.78);
-    const darkMeshM = mat(0x2a2d34, 0.84);
+    const darkMeshM = mat(0x2a2d34, 0.84, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.003 });
 
-    // Plush office rug at (11.45, 1.85)
+    // Plush office rug
     const rugCol = style.cushion || style.accent || 0xd6cfc2;
-    const rugM = mat(rugCol, 0.94, 0, TEX.fabric_weave ? { map: TEX.fabric_weave } : undefined);
-    rbox(aptGroup, 2.25, 0.018, 2.55, 0.008, rugM, 11.45, 0.009, 1.85, false);
+    const rugM = mat(rugCol, 0.94, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.004 });
+    rbox(aptGroup, 2.25, 0.018, 2.55, 0.008, rugM, 6.52, 0.009, 1.85, false);
 
-    // Executive desk facing West (-X) at (11.95, 1.90)
-    const desk = grp(11.95, 0, 1.90, Math.PI);
+    // Desk on west side facing the doorway
+    const desk = grp(5.90, 0.018, 1.50);
     ao(desk, 0.90, 1.74, 0, 0);
     rbox(desk, 0.78, 0.042, 1.66, 0.012, woodDarkM, 0, 0.74, 0);
     rbox(desk, 0.54, 0.065, 1.38, 0.008, mat(0x24262b, 0.5, 0.3), -0.04, 0.688, 0);
@@ -360,6 +385,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     // Curved ultrawide monitor (CylinderGeometry arc) displaying TEX.monitor_ui with gentle glow
     const monR = 1.35, monArc = 0.64, monH = 0.34;
     const screenGeo = new THREE.CylinderGeometry(monR, monR, monH, 32, 1, true, -Math.PI / 2 - monArc / 2, monArc);
+    const uv = screenGeo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
     const screenM = new THREE.MeshStandardMaterial({
       color: TEX.monitor_ui ? 0xffffff : 0x2b4568,
       map: TEX.monitor_ui || null,
@@ -383,8 +410,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     shade.rotation.set(0.35, 0, -0.35);
     add(desk, new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshBasicMaterial({ color: style.lightColor || 0xffe8bd }), 0.07, 1.11, 0.35, false, false);
 
-    // Ergonomic task chair at (11.25, 1.90), facing East (+X)
-    const ch = grp(11.25, 0, 1.90, Math.PI);
+    // Task chair facing west toward the keyboard
+    const ch = grp(6.69, 0.018, 1.50);
     ao(ch, 0.66, 0.66, 0, 0);
     cyl(ch, 0.026, 0.026, 0.34, 14, mChrome, 0, 0.24, 0);
     for (let i = 0; i < 5; i++) {
@@ -404,9 +431,9 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       rbox(ch, 0.24, 0.026, 0.068, 0.01, darkMeshM, -0.02, 0.645, sz);
     }
 
-    // Floor-to-ceiling built-in bookcase along East wall (X = 12.68, Z = 1.85) facing West (-X) with 5 shelves & 36+ books + sculptures
+    // South wall leaves the east doorway and north window unobstructed
     const bcH = H - 0.04, bcW = 2.24, bcD = 0.36;
-    const bc = grp(12.68, 0, 1.85, Math.PI);
+    const bc = grp(6.65, 0, 0.31, -Math.PI / 2);
     ao(bc, bcD + 0.06, bcW + 0.06, 0, 0);
     const bcM = mat(style.cabinet || 0xf1efe9, 0.48);
     box(bc, 0.022, bcH, bcW, bcM, -bcD / 2 + 0.011, bcH / 2, 0);
@@ -455,49 +482,32 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       }
     }
 
-    // Reading sling rocker in North-West corner (10.45, 2.80)
-    if (!callShared(shared.buildSlingRocker, { x: 10.45, y: 0, z: 2.80, ry: 2.42, style })) {
-      buildFallbackRocker(10.45, 2.80, 2.42, style);
-    }
-    // Corner plant at (12.55, 0.60)
-    if (!callShared(shared.buildPlant, { x: 12.55, y: 0, z: 0.60, scale: 1.25, style, color: 0xe6dfd3 })) {
-      buildFallbackPlant(12.55, 0, 0.60, 1.25);
-    }
-    // Framed art on North wall at (11.35, 1.62, 3.47)
-    if (!callShared(shared.buildFramedArt, { x: 11.35, y: 1.62, z: 3.47, w: 1.05, h: 0.78, ry: Math.PI, style, tex: TEX.art_minimalist })) {
-      buildFallbackArt(11.35, 1.62, 3.47, 1.05, 0.78, Math.PI, style);
-    }
+    const rocker = shared.buildSlingRocker(5.92, 2.91, 2.32, style.accent, style.metal);
+    rocker.scale.setScalar(0.89);
+    rocker.position.y = 0.016;
+    slidingWardrobe(7.37, 3.44, 1.76, mat(0xf8f8f6, 0.25));
+    const plant = shared.buildPlant(7.92, 0.89, style, 0.91);
+    shared.buildFramedArt(5.07, 1.62, 1.62, 1.05, 0.78, Math.PI / 2, TEX[style.artType]);
+    [desk, ch, bc, rocker, plant].forEach(ctx.block);
   }
 
-  // 3. PLAYROOM (Mamad safe room, X: -8.4..-3.8, Z: -3.2..-0.4)
+  // 3. PLAYROOM (Mamad safe room, X: 9.6..13.4, Z: -2.6..0.2)
   function buildPlayroom(style = {}) {
     const birchM = mat(style.woodLight || 0xdcc39e, 0.54, 0, TEX.oak_light ? { map: TEX.oak_light } : undefined);
     const whiteM = mat(0xf6f6f3, 0.36);
 
-    // Round plush rug at (7.1, -2.65)
-    const rugM = mat(0xede6d9, 0.94, 0, TEX.fabric_weave ? { map: TEX.fabric_weave } : undefined);
-    cyl(aptGroup, 1.15, 1.16, 0.020, 44, rugM, 7.1, 0.010, -2.65, false);
-    const ring = add(aptGroup, new THREE.TorusGeometry(0.92, 0.012, 8, 48), mat(0xc7d2c2, 0.9), 7.1, 0.021, -2.65, false, true);
+    // Round plush rug in the open play area
+    const rugM = mat(0x396599, 0.94, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.004 });
+    cyl(aptGroup, 0.81, 0.82, 0.020, 60, rugM, 11.44, 0.010, -1.25, false);
+    const ring = add(aptGroup, new THREE.TorusGeometry(0.7, 0.008, 8, 48), mat(0xafc9dd, 0.9), 11.44, 0.021, -1.25, false, true);
     ring.rotation.x = Math.PI / 2;
 
-    // Floor-to-ceiling white sliding wardrobe along South wall (7.1, -3.73)
-    const wrH = H - 0.04, wrW = 2.40, wrD = 0.60;
-    const wr = grp(7.1, 0, -3.73);
-    ao(wr, wrW + 0.08, wrD + 0.08, 0, 0);
-    box(wr, wrW, wrH, wrD - 0.05, whiteM, 0, wrH / 2, -0.025);
-    // Top & bottom aluminum tracks + 2 offset sliding doors with crisp vertical seam
-    box(wr, wrW, 0.032, 0.06, mSteel, 0, 0.016, wrD / 2 - 0.03);
-    box(wr, wrW, 0.032, 0.06, mSteel, 0, wrH - 0.016, wrD / 2 - 0.03);
-    rbox(wr, wrW / 2 + 0.01, wrH - 0.06, 0.024, 0.004, whiteM, -wrW / 4, wrH / 2, wrD / 2 - 0.012);
-    rbox(wr, wrW / 2 + 0.01, wrH - 0.06, 0.024, 0.004, whiteM, wrW / 4, wrH / 2, wrD / 2 - 0.040);
-    box(wr, 0.014, wrH - 0.08, 0.028, mSteel, 0.002, wrH / 2, wrD / 2 - 0.012);
-    box(wr, 0.014, wrH - 0.08, 0.028, mSteel, -wrW / 2 + 0.012, wrH / 2, wrD / 2 - 0.012);
-    box(wr, 0.014, wrH - 0.08, 0.028, mSteel, wrW / 2 - 0.012, wrH / 2, wrD / 2 - 0.040);
+    slidingWardrobe(10.51, -0.16, 1.52, whiteM);
 
-    // Kids' craft/study desk under West window at (5.35, -2.60), facing East (+X)
-    const kd = grp(5.35, 0, -2.60, Math.PI);
+    // Craft desk under the east window, drawers facing west
+    const kd = grp(13.01, 0, -1.10);
     ao(kd, 0.66, 1.30, 0, 0);
-    rbox(kd, 0.62, 0.032, 1.24, 0.01, birchM, 0, 0.68, 0);
+    rbox(kd, 0.62, 0.032, 1.24, 0.01, whiteM, 0, 0.68, 0);
     // Drawer pedestal on South end
     rbox(kd, 0.54, 0.66, 0.38, 0.008, whiteM, 0.02, 0.33, -0.40);
     for (let d = 0; d < 3; d++) {
@@ -518,20 +528,26 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       pen.rotation.set(Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
     }
     box(kd, 0.26, 0.008, 0.34, whiteM, -0.04, 0.70, 0.02, false);
-    // Kids' chair at (6.05, -2.60) facing West (-X)
-    if (!callShared(shared.buildChair, { x: 6.05, y: 0, z: -2.60, ry: -Math.PI / 2, scale: 0.9, style })) {
-      buildFallbackChair(6.05, -2.60, -Math.PI / 2, style, 0.92);
-    }
+    const chair = shared.buildChair(12.45, -1.02, Math.PI / 2, '#191c21', '#181a1e', 0.62);
+    chair.scale.setScalar(0.88);
 
-    // Wooden Montessori toy shelf along East wall at (9.05, -2.70), facing West (-X), with woven cubby bins
-    const ms = grp(9.05, 0, -2.70, Math.PI);
+    // South wall storage with two floating picture-book ledges
+    const ms = grp(11.48, 0, -2.34, -Math.PI / 2);
+    for (const y of [1.23, 1.68]) {
+      rbox(ms, 0.15, 0.024, 1.32, 0.005, whiteM, -0.115, y, 0);
+      for (let i = 0; i < 5; i++) {
+        const h = 0.19 + (i % 3) * 0.024;
+        const cover = mat([0x658ba3, 0xca6d56, 0xf6c466, 0x598775, 0xb5829e][i], 0.65);
+        rbox(ms, 0.024, h, 0.18, 0.003, cover, -0.12, y + 0.012 + h / 2, i * 0.24 - 0.48).rotation.z = 0.18;
+      }
+    }
     ao(ms, 0.42, 1.32, 0, 0);
     const msW = 1.24, msD = 0.36, msH = 0.80;
     for (const sy of [0.04, 0.41, msH - 0.014]) box(ms, msD, 0.026, msW, birchM, 0, sy, 0);
     for (const sz of [-msW / 2 + 0.014, -msW / 6, msW / 6, msW / 2 - 0.014]) box(ms, msD, msH, 0.026, birchM, 0, msH / 2, sz);
     box(ms, 0.014, msH, msW, birchM, -msD / 2 + 0.007, msH / 2, 0);
     // 3 woven cubby bins in lower row
-    const binM = mat(0xc49c69, 0.88, 0, TEX.fabric_weave ? { map: TEX.fabric_weave } : undefined);
+    const binM = mat(0xc49c69, 0.88, 0, { bumpMap: TEX.fabric_bump, bumpScale: 0.004 });
     for (let b = 0; b < 3; b++) {
       const bz = -msW / 3 + b * (msW / 3);
       rbox(ms, 0.30, 0.28, 0.33, 0.02, binM, 0.01, 0.20, bz);
@@ -553,8 +569,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
       rg.rotation.x = Math.PI / 2;
     }
 
-    // Wooden mini play kitchen along East wall South of shelf at (9.08, -3.67), facing West (-X)
-    const pk = grp(9.08, 0, -3.67, Math.PI);
+    // Mini kitchen beside the wardrobe
+    const pk = grp(11.72, 0, -0.065, Math.PI / 2);
     ao(pk, 0.40, 0.74, 0, 0);
     rbox(pk, 0.34, 0.50, 0.68, 0.01, whiteM, 0, 0.25, 0);
     rbox(pk, 0.36, 0.026, 0.70, 0.008, birchM, 0, 0.51, 0);
@@ -568,8 +584,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     rbox(pk, 0.018, 0.26, 0.28, 0.008, mGlass, 0.172, 0.22, -0.15, false);
     cyl(pk, 0.007, 0.007, 0.20, 10, birchM, 0.195, 0.36, -0.15).rotation.x = Math.PI / 2;
 
-    // Pitched-roof wooden dollhouse on North-West side at (6.08, -1.51), facing South (-Z)
-    const dh = grp(6.08, 0, -1.51, Math.PI);
+    // Dollhouse between shelf and entry
+    const dh = grp(12.69, 0, -0.065, Math.PI);
     ao(dh, 0.78, 0.38, 0, 0);
     const blushM = mat(0xe6b8af, 0.55);
     box(dh, 0.72, 0.68, 0.02, mat(0xf6eee3, 0.7), 0, 0.34, -0.15);
@@ -585,14 +601,15 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     rbox(dh, 0.20, 0.07, 0.14, 0.01, mat(0x9fc2b2, 0.75), -0.18, 0.39, 0);
     cyl(dh, 0.06, 0.06, 0.09, 12, birchM, 0.18, 0.07, 0);
 
-    // Mini basketball hoop in South-West corner (5.45, -3.60), facing North-East
-    const hp = grp(5.45, 0, -3.60, Math.PI * 0.25);
+    // Mini basketball hoop in south-west corner
+    const hp = grp(10.16, 0, -2.02, 0.16);
+    box(hp, 0.048, 0.052, 0.17, mSteel, 0, 1.78, -0.065);
     ao(hp, 0.64, 0.74, 0, -0.05);
     rbox(hp, 0.56, 0.12, 0.66, 0.03, mat(0x273449, 0.45), 0, 0.06, -0.05);
     cyl(hp, 0.026, 0.030, 1.78, 14, mat(0x1f2228, 0.4, 0.6), 0, 0.98, -0.14);
     // Backboard with red trim & target square
     const bbY = 1.88;
-    rbox(hp, 0.74, 0.48, 0.024, 0.012, whiteM, 0, bbY, 0.02);
+    rbox(hp, 0.74, 0.48, 0.024, 0.012, mat(0x326fb6, 0.34), 0, bbY, 0.02);
     const redM = mat(0xd93829, 0.4);
     box(hp, 0.70, 0.018, 0.006, redM, 0, bbY + 0.21, 0.034, false);
     box(hp, 0.70, 0.018, 0.006, redM, 0, bbY - 0.21, 0.034, false);
@@ -608,7 +625,8 @@ export function createBathOfficeModels(TEX = {}, ctx = {}, shared = {}) {
     const netM = new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.9, wireframe: true });
     add(hp, new THREE.CylinderGeometry(0.155, 0.095, 0.30, 12, 4, true), netM, 0, bbY - 0.28, 0.24, false, false);
     // Basketball on floor nearby
-    add(aptGroup, new THREE.SphereGeometry(0.105, 18, 14), mat(0xd95f18, 0.72), 5.86, 0.105, -3.19);
+    const ball = add(aptGroup, new THREE.SphereGeometry(0.105, 18, 14), mat(0xd95f18, 0.72), 10.6, 0.105, -1.63);
+    [kd, chair, ms, pk, dh, hp, ball].forEach(ctx.block);
   }
 
   return { buildMainBathroomAndLaundry, buildHomeOffice, buildPlayroom };

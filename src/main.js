@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { STYLES, STYLE_MAP, ROOMS, detectRoom } from './styles.js?v=20261219d';
-import { createTextures } from './textures.js?v=20261219d';
-import { createApartment } from './apartment.js?v=20261219d';
+import { STYLES, STYLE_MAP, ROOMS, HALLWAY_NORTH_LEG, insideApartment, detectRoom } from './styles.js?v=20261219e';
+import { createTextures } from './textures.js?v=20261219e';
+import { createApartment } from './apartment.js?v=20261219e';
 
 // ============================================================================
 // RENDERER, SCENE, CAMERA & LIGHTING SETUP
@@ -15,7 +15,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -58,8 +58,8 @@ kitchenBounce.lookAt(2.0, 1.55, -2.35);
 scene.add(kitchenBounce);
 
 const masterBounce = new THREE.RectAreaLight('#ffd2a0', 2.8, 2.4, 1.8);
-masterBounce.position.set(11.2, 1.55, 7.0);
-masterBounce.lookAt(11.2, 1.55, 4.0);
+masterBounce.position.set(10.6, 1.55, 7.38);
+masterBounce.lookAt(10.6, 1.55, 4.0);
 scene.add(masterBounce);
 
 // ============================================================================
@@ -74,15 +74,15 @@ const TEX = createTextures(renderer);
 const apartment = createApartment(scene, TEX, getStyle);
 apartment.rebuild();
 
-let currentRoom = 'living';
+let currentRoom = 'entrance';
 let viewMode = 'walk'; // 'walk' | 'dollhouse'
 let lightingMood = 'sunset'; // 'sunset' | 'day' | 'evening'
 let wireframeOn = false;
 let teleportTween = null;
 
-// First-person walk state (Living Room looking toward Balcony & Living Room)
+// First frame of the walkthrough: front door to sunset, straight along +Z.
 const EYE_HEIGHT = 1.58;
-const playerPos = new THREE.Vector3(2.4, 1.58, 0.85);
+const playerPos = new THREE.Vector3(0.58, 1.58, -1.05);
 let yaw = Math.PI;
 let pitch = -0.02;
 let bobPhase = 0;
@@ -245,6 +245,20 @@ function startTeleportTween(targetX, targetZ, targetYaw, targetPitch = -0.04) {
   while (diff < -Math.PI) diff += Math.PI * 2;
   endYaw = yaw + diff;
 
+  // Cut between rooms rather than interpolating the camera through solid walls.
+  const distance = Math.hypot(targetX - playerPos.x, targetZ - playerPos.z);
+  for (let d = 0.08; d < distance; d += 0.08) {
+    if (collides(THREE.MathUtils.lerp(playerPos.x, targetX, d / distance),
+      THREE.MathUtils.lerp(playerPos.z, targetZ, d / distance))) {
+      teleportTween = null;
+      playerPos.set(targetX, EYE_HEIGHT, targetZ);
+      yaw = endYaw;
+      pitch = targetPitch;
+      bobPhase = 0;
+      updateCurrentRoom(true);
+      return;
+    }
+  }
   teleportTween = {
     startPos: playerPos.clone(),
     endPos: new THREE.Vector3(targetX, EYE_HEIGHT, targetZ),
@@ -262,7 +276,7 @@ function teleportToRoom(roomId) {
   if (!room) return;
   stopTour();
   setViewMode('walk');
-  startTeleportTween(room.spawn[0], room.spawn[2], room.yaw, -0.04);
+  startTeleportTween(room.spawn[0], room.spawn[2], room.yaw, room.id === 'entrance' ? -0.02 : -0.14);
 }
 
 // ============================================================================
@@ -480,22 +494,16 @@ document.addEventListener('pointerlockchange', () => {
 // ============================================================================
 // COLLISION DETECTION (SMOOTH WALL-SLIDING)
 // ============================================================================
-const PLAYER_RADIUS = 0.28;
+const PLAYER_RADIUS = 0.23;
 
 function collides(x, z) {
-  // Global outer apartment safety bounds (X: [-0.05, 13.15], Z: [-5.4, 7.55])
-  if (x < -0.05 || x > 13.15 || z < -5.4 || z > 7.55) return true;
+  if (!insideApartment(x, z)) return true;
   const cols = apartment.getColliders();
   for (let i = 0; i < cols.length; i++) {
     const c = cols[i];
-    if (
-      x + PLAYER_RADIUS > c.minX &&
-      x - PLAYER_RADIUS < c.maxX &&
-      z + PLAYER_RADIUS > c.minZ &&
-      z - PLAYER_RADIUS < c.maxZ
-    ) {
-      return true;
-    }
+    const dx = Math.max(c.min.x - x, 0, x - c.max.x);
+    const dz = Math.max(c.min.z - z, 0, z - c.max.z);
+    if (dx * dx + dz * dz < PLAYER_RADIUS ** 2) return true;
   }
   return false;
 }
@@ -631,12 +639,12 @@ function drawMinimap() {
     mmCtx.lineWidth = r.id === currentRoom ? 1.8 : 1;
 
     if (r.id === 'hallway') {
-      // L-shaped Hallway: East-West leg (x: 4.8..9.6, z: -1.25..0.05) + North leg (x: 8.4..9.6, z: 0.05..3.6)
+      const leg = HALLWAY_NORTH_LEG;
       const poly = [
         worldToMini(4.8, -1.25),
         worldToMini(9.6, -1.25),
-        worldToMini(9.6, 3.6),
-        worldToMini(8.4, 3.6),
+        worldToMini(leg.x1, leg.z1),
+        worldToMini(leg.x0, leg.z1),
         worldToMini(8.4, 0.05),
         worldToMini(4.8, 0.05),
       ];
@@ -663,9 +671,16 @@ function drawMinimap() {
     mmCtx.fillStyle = 'rgba(255,255,255,0.78)';
     mmCtx.font = '9px Inter, system-ui, sans-serif';
     mmCtx.textAlign = 'center';
-    mmCtx.fillText(r.short, (x0 + x1) / 2, (y0 + y1) / 2 + 3);
+    mmCtx.fillText(r.short, (x0 + x1) / 2, (y0 + y1) / 2 + 3, x1 - x0 - 2);
   });
 
+  // Thresholds, including the straight-ahead Mamad and opposed bedroom/office doors.
+  mmCtx.fillStyle = '#ffd282';
+  for (const [x, z, horizontal] of [[2.4, 5, true], [4.8, -0.6], [7.4, -1.25, true],
+    [7.4, -3.85, true], [9.6, -0.6], [8.4, 1.96], [9.6, 1.96], [9, 4, true], [8.4, 4.95]]) {
+    const [u, v] = worldToMini(x, z);
+    mmCtx.fillRect(u - (horizontal ? 3 : 1), v - (horizontal ? 1 : 3), horizontal ? 6 : 2, horizontal ? 2 : 6);
+  }
   // Player dot & facing cone
   const [px, py] = worldToMini(playerPos.x, playerPos.z);
   const fx = -Math.sin(yaw);
@@ -703,46 +718,55 @@ minimap?.addEventListener('click', (e) => {
 // ============================================================================
 // GUIDED AUTO-TOUR SPLINE WALKTHROUGH
 // ============================================================================
+// Video seconds, X, Z, heading (degrees about Y), optional pitch. Straight
+// segments keep tight jambs clear; independent pans allow looking back while walking.
 const tourPoints = [
-  new THREE.Vector3(2.4, EYE_HEIGHT, 1.2),     // Start Living Room
-  new THREE.Vector3(2.4, EYE_HEIGHT, 6.0),     // Balcony
-  new THREE.Vector3(2.4, EYE_HEIGHT, 1.8),     // Back into Living Room
-  new THREE.Vector3(0.75, EYE_HEIGHT, 0.45),   // Approach Recessed Entrance Alcove
-  new THREE.Vector3(0.75, EYE_HEIGHT, -0.35),  // Entrance Alcove view
-  new THREE.Vector3(0.95, EYE_HEIGHT, 0.45),   // Clear Deer-Sconce Pillar
-  new THREE.Vector3(2.25, EYE_HEIGHT, 0.25),   // Toward Kitchen & Dining
-  new THREE.Vector3(2.25, EYE_HEIGHT, -1.25),  // Kitchen & Dining
-  new THREE.Vector3(3.45, EYE_HEIGHT, -0.60),  // Right of Dining Table toward Hallway
-  new THREE.Vector3(5.4, EYE_HEIGHT, -0.60),   // Enter Gallery Hallway
-  new THREE.Vector3(7.4, EYE_HEIGHT, -0.60),   // Hallway at Main Bath
-  new THREE.Vector3(7.4, EYE_HEIGHT, -1.95),   // Peek Main Bath
-  new THREE.Vector3(7.4, EYE_HEIGHT, -0.60),   // Back to Hallway
-  new THREE.Vector3(8.8, EYE_HEIGHT, -0.60),   // Hallway toward Playroom
-  new THREE.Vector3(9.15, EYE_HEIGHT, -1.20),  // Playroom Doorway
-  new THREE.Vector3(9.6, EYE_HEIGHT, -1.95),   // Peek Playroom
-  new THREE.Vector3(9.0, EYE_HEIGHT, -0.60),   // Hallway Junction
-  new THREE.Vector3(9.0, EYE_HEIGHT, 1.65),    // Hallway North Leg
-  new THREE.Vector3(7.5, EYE_HEIGHT, 1.65),    // Peek Home Office
-  new THREE.Vector3(9.0, EYE_HEIGHT, 1.85),    // Cross Hallway North Leg
-  new THREE.Vector3(10.6, EYE_HEIGHT, 1.85),   // Kids' Bedroom
-  new THREE.Vector3(9.0, EYE_HEIGHT, 1.85),    // Back to Hallway North Leg
-  new THREE.Vector3(9.1, EYE_HEIGHT, 3.3),     // Hallway North End
-  new THREE.Vector3(10.4, EYE_HEIGHT, 4.6),    // Master Suite
-  new THREE.Vector3(7.9, EYE_HEIGHT, 4.65),    // Master Ensuite
-  new THREE.Vector3(9.6, EYE_HEIGHT, 4.35),    // Return through Master
-  new THREE.Vector3(9.1, EYE_HEIGHT, 3.3),     // Hallway North End (Return)
-  new THREE.Vector3(9.0, EYE_HEIGHT, -0.60),   // Hallway Junction (Return)
-  new THREE.Vector3(5.4, EYE_HEIGHT, -0.60),   // Gallery Hallway (Return)
-  new THREE.Vector3(3.45, EYE_HEIGHT, -0.35),  // Past Dining Table (Return)
-  new THREE.Vector3(2.4, EYE_HEIGHT, 1.2),     // Back to Living Room
+  [0, 0.58, -1.05, 180, -0.02], [1.5, 0.76, -0.02, 208], [2, 0.96, 0.36, 227],
+  [2.6, 1.55, 0.46, -110], [3.5, 2.21, 0.55, -24], [5, 2.22, -0.54, -4],
+  [6.5, 2.41, 0.41, -54], [8, 2.84, 0.91, -94], [9, 3.22, 1.52, -142],
+  [10.5, 3.29, 3.41, -204], [12, 2.69, 4.76, -184], [13, 2.84, 5.55, -170],
+  [15, 3.12, 6.01, -146], [17, 3.11, 6.35, -180, 0.09],
+  [19, 3.11, 6.35, -241, -0.25], [21, 3.04, 5.87, -310], [23, 2.7, 4.99, 12],
+  [24.5, 3.27, 3.51, 53], [26, 3.31, 1.65, 19], [27, 3.08, 0.81, 9],
+  [28.5, 4.39, 0.71, 27], [29.5, 4.43, -0.51, -87], [30, 5.04, -0.53, -51],
+  [31.5, 5.85, -0.65, -135], [33, 7.33, -0.59, -83], [34, 7.4, -0.6, 0],
+  [35, 7.4, -1.69, -16], [36.5, 7.43, -2.19, -78, -0.29],
+  [38.5, 7.47, -2.48, 67, -0.42], [40, 7.42, -2.91, 0],
+  [42, 7.42, -4.26, -28], [43.5, 7.49, -4.66, -83, -0.36],
+  [45, 7.47, -4.56, 18], [46, 7.43, -4.41, 106], [47, 7.41, -3.91, 178],
+  [49.5, 7.4, -0.62, 180], [50.5, 7.75, -0.6, -93], [52, 9.82, -0.70, -49],
+  [53.5, 10.45, -0.89, 17, -0.25], [55, 11.25, -1.13, -90, -0.24],
+  [56.5, 11.65, -1.27, -12], [58, 11.56, -1.26, -174, -0.34],
+  [60, 10.82, -1.11, 157], [62, 10.06, -0.77, 102], [63, 9.53, -0.65, 93],
+  [64, 9, -0.46, 157], [65.5, 9, 1.96, 255], [66.8, 10.15, 1.96, -87],
+  [68.5, 11.02, 2, -132, -0.35], [70.5, 11.3, 2, -47, -0.35],
+  [72, 10.71, 2, 62], [74, 9, 1.96, 90], [76, 7.66, 1.96, 120],
+  [78, 7.37, 2.11, 72, -0.25], [79, 7.47, 2.05, 9], [80, 8.31, 1.96, -91],
+  [80.6, 9, 1.96, -157], [82, 9, 4.02, -184], [83, 9.12, 4.95, -142],
+  [84.5, 10.21, 4.92, -98], [86, 11.13, 4.91, -156], [87, 10.53, 4.92, -208],
+  [88.5, 9.36, 4.98, 132], [90, 8.69, 4.95, 90], [92, 7.29, 4.99, 57],
+  [94, 6.82, 5.18, 17, -0.28], [96, 6.65, 5.33, 172, -0.27],
+  [97.5, 6.77, 5.15, -137], [99, 8.4, 4.95, -90], [100, 9, 4.55, -4],
+  [102, 9, 1.91, 0], [103.8, 9, -0.46, 11], [104.5, 8.73, -0.53, 84],
+  [106, 5.11, -0.55, 91],
 ];
-
-const tourCurve = new THREE.CatmullRomCurve3(tourPoints, false, 'catmullrom', 0.35);
+const TOUR_BASE_DURATION = tourPoints.at(-1)[0];
+function sampleTour(progress) {
+  const time = progress * TOUR_BASE_DURATION;
+  const i = tourPoints.findIndex((p, i) => i && p[0] >= time);
+  const [t, x, z, a, p = -0.12] = tourPoints[i - 1];
+  const [end, ex, ez, b, ep = -0.12] = tourPoints[i];
+  const f = (time - t) / (end - t);
+  const pan = f * f * (3 - 2 * f);
+  playerPos.set(THREE.MathUtils.lerp(x, ex, f), EYE_HEIGHT, THREE.MathUtils.lerp(z, ez, f));
+  const delta = THREE.MathUtils.degToRad(b - a);
+  yaw = THREE.MathUtils.degToRad(a) + pan * Math.atan2(Math.sin(delta), Math.cos(delta));
+  pitch = THREE.MathUtils.lerp(p, ep, pan);
+}
 const tourSpeeds = [1.0, 1.6, 2.4];
 let tourSpeedIdx = 0;
 let tourPlaying = false;
 let tourT = 0;
-const TOUR_BASE_DURATION = 60; // seconds at 1x
 
 const btnTourPlay = document.getElementById('btn-tour-play');
 const btnTourSpeed = document.getElementById('btn-tour-speed');
@@ -772,10 +796,8 @@ tourScrubber?.addEventListener('click', (e) => {
   const rect = tourScrubber.getBoundingClientRect();
   tourT = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
   if (tourFill) tourFill.style.width = `${(tourT * 100).toFixed(1)}%`;
-  const pos = tourCurve.getPointAt(tourT);
-  const ahead = tourCurve.getPointAt(Math.min(1, tourT + 0.015));
-  playerPos.copy(pos);
-  yaw = Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z));
+  setViewMode('walk');
+  sampleTour(tourT);
   updateCurrentRoom();
 });
 
@@ -832,13 +854,15 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-const clock = new THREE.Clock();
+const clock = new THREE.Timer();
 renderStylePanel();
 setLightingMood('sunset');
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  clock.update();
+  const elapsed = clock.getDelta();
+  const dt = Math.min(elapsed, 0.05);
 
   if (viewMode === 'walk') {
     if (teleportTween) {
@@ -857,22 +881,14 @@ function animate() {
         updateCurrentRoom(true);
       }
     } else if (tourPlaying) {
-      tourT += (dt / TOUR_BASE_DURATION) * tourSpeeds[tourSpeedIdx];
+      tourT += (elapsed / TOUR_BASE_DURATION) * tourSpeeds[tourSpeedIdx];
       if (tourT >= 1) {
         tourT = 1;
         stopTour();
       }
       if (tourFill) tourFill.style.width = `${(tourT * 100).toFixed(1)}%`;
 
-      const pos = tourCurve.getPointAt(tourT);
-      const ahead = tourCurve.getPointAt(Math.min(1, tourT + 0.018));
-      playerPos.copy(pos);
-      const targetYaw = Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z));
-      let diff = targetYaw - yaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      yaw += diff * Math.min(1, dt * 3.5);
-      pitch += (-0.05 - pitch) * Math.min(1, dt * 3.0);
+      sampleTour(tourT);
       bobPhase += dt * 7.5;
     } else {
       // Manual WASD + Arrow walking

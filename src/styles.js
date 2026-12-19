@@ -6,7 +6,7 @@ export const STYLES = [
     id: 'minimalist',
     name: 'Modern Minimalist',
     subtitle: 'Tel Aviv Gallery Contemporary',
-    desc: 'Crisp warm gallery white walls, large-format pale porcelain tiles, pale natural oak, matte black architectural hardware, light warm-grey sectional, and a white quartz island with oak waterfall sides.',
+    desc: 'Warm gallery white walls, large-format porcelain tiles, pale natural oak, matte black hardware and a weathered grey-oak waterfall island.',
     swatches: ['#f5f3ee', '#d8c3a5', '#2a3441'],
     wall: '#f5f3ee',
     accentWall: '#ece8df',
@@ -32,15 +32,16 @@ export const STYLES = [
     vanity: '#d8be98',
     lightColor: '#fff5e4',
     roomNotes: {
+      entrance: 'A recessed foyer with a white security door, sculptural deer light and a view through to the balcony.',
       living: 'Gallery-white walls anchor the light warm-grey sectional, navy-slate and pale oak TV console, and expressive figurative art diptych.',
       balcony: 'Seamless indoor-outdoor flow onto timber decking with matte-black lounge frames overlooking the Tel Aviv skyline.',
-      kitchen: 'Handleless glossy white cabinetry paired with a crisp white quartz waterfall island wrapped in pale European oak.',
+      kitchen: 'Handleless white cabinetry, a weathered grey-oak island and three split-sphere pendants.',
       hallway: 'Clean architectural sightlines framed by the 2x4 black-and-white family gallery wall and recessed linear illumination.',
-      bath: 'Spa-clean large-format porcelain surround, floating pale oak vanity, and matte black architectural fixtures.',
+      bath: 'Glossy horizontal tiles, a floating taupe vanity, a built-in tub and a frosted laundry door.',
       playroom: 'Bright gallery backdrop keeps colorful toys organized in low white-and-oak cubbies with soft woven floor seating.',
-      kids: 'Airy warm-white walls accented with delicate pastel polka dots, pale oak bunk/bed frames, and glossy white wardrobes.',
-      office: 'Calm distraction-free workspace in the Mamad safe room featuring a pale oak desk, matte black shelving, and crisp daylighting.',
-      master: 'Restful sanctuary with crisp white percale linens, sage-grey throw, pale oak millwork, and glossy white floor-to-ceiling wardrobes.',
+      kids: 'White paneled twin beds, a pull-out trundle, playful animal prints and a giant teddy bear.',
+      office: 'A dark wood desk, curved monitor, built-in shelving and a reading chair by the window.',
+      master: 'Navy bedding, corner sheers, a red poppy print and glossy white sliding wardrobes.',
     },
   },
   {
@@ -213,6 +214,11 @@ export const STYLE_MAP = Object.fromEntries(STYLES.map((style) => [style.id, sty
 
 export const ROOMS = [
   {
+    id: 'entrance', name: 'Entrance Foyer', short: 'Entry',
+    x0: 0, x1: 1.15, z0: -1.65, z1: 0,
+    spawn: [0.58, 1.58, -1.05], yaw: Math.PI,
+  },
+  {
     id: 'living',
     name: 'Living Room',
     short: 'Living',
@@ -231,8 +237,8 @@ export const ROOMS = [
     x1: 4.8,
     z0: 5.0,
     z1: 7.6,
-    spawn: [2.4, 1.58, 5.85],
-    yaw: 3.14,
+    spawn: [2.85, 1.58, 5.54],
+    yaw: 2.79,
   },
   {
     id: 'kitchen',
@@ -242,7 +248,7 @@ export const ROOMS = [
     x1: 4.8,
     z0: -4.6,
     z1: 0.0,
-    spawn: [2.2, 1.58, -0.35],
+    spawn: [2.08, 1.58, -0.35],
     yaw: -0.35,
   },
   {
@@ -258,25 +264,30 @@ export const ROOMS = [
   },
   {
     id: 'bath',
-    name: 'Main Bath & Laundry',
+    name: 'Main Bathroom',
     short: 'Main Bath',
     x0: 6.2,
     x1: 8.6,
-    z0: -5.45,
+    z0: -3.85,
     z1: -1.25,
     spawn: [7.4, 1.58, -1.80],
     yaw: 0.0,
   },
   {
+    id: 'laundry', name: 'Laundry Room', short: 'Laundry',
+    x0: 6.2, x1: 8.6, z0: -5.45, z1: -3.85,
+    spawn: [7.4, 1.58, -4.36], yaw: -0.39,
+  },
+  {
     id: 'playroom',
     name: 'Playroom (Mamad)',
     short: 'Playroom',
-    x0: 8.6,
-    x1: 13.2,
-    z0: -4.05,
-    z1: -1.25,
-    spawn: [9.4, 1.58, -1.90],
-    yaw: -1.15,
+    x0: 9.6,
+    x1: 13.4,
+    z0: -2.6,
+    z1: 0.2,
+    spawn: [10.08, 1.58, -0.79],
+    yaw: -1.4,
   },
   {
     id: 'office',
@@ -285,36 +296,43 @@ export const ROOMS = [
     x0: 5.0,
     x1: 8.4,
     z0: 0.05,
-    z1: 3.6,
-    spawn: [7.75, 1.58, 1.70],
-    yaw: 1.57,
+    z1: 3.8,
+    spawn: [7.85, 1.58, 1.96],
+    yaw: 1.73,
   },
   {
     id: 'kids',
     name: "Kids' Bedroom",
     short: "Kids' Rm",
     x0: 9.6,
-    x1: 13.2,
-    z0: 0.05,
-    z1: 3.6,
-    spawn: [10.25, 1.58, 1.85],
+    x1: 13.4,
+    z0: 0.2,
+    z1: 3.8,
+    spawn: [10.25, 1.58, 1.96],
     yaw: -1.57,
   },
   {
     id: 'master',
     name: 'Master Suite',
     short: 'Master',
-    x0: 6.2,
-    x1: 13.2,
-    z0: 3.6,
-    z1: 7.2,
-    spawn: [9.2, 1.58, 4.20],
-    yaw: -2.75,
+    x0: 8.4,
+    x1: 13.4,
+    z0: 4.0,
+    z1: 7.6,
+    spawn: [9.3, 1.58, 4.95],
+    yaw: -2.26,
+  },
+  {
+    id: 'ensuite', name: 'Master Ensuite', short: 'Ensuite',
+    x0: 5.8, x1: 8.4, z0: 4.0, z1: 6.8,
+    spawn: [7.25, 1.58, 5.03], yaw: 1.92,
   },
 ];
 
-const HALLWAY_NORTH_LEG = { id: 'hallway', x0: 8.4, x1: 9.6, z0: 0.05, z1: 3.6 };
-const ENTRANCE_ALCOVE = { id: 'living', x0: 0.0, x1: 1.15, z0: -1.65, z1: 0.0 };
+export const HALLWAY_NORTH_LEG = { id: 'hallway', x0: 8.4, x1: 9.6, z0: 0.05, z1: 4.0 };
+export const FOOTPRINT = [...ROOMS, HALLWAY_NORTH_LEG];
+export const insideApartment = (x, z) => FOOTPRINT.some(r =>
+  x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
 
 /**
  * Determine which apartment room contains world coordinate (x, z).
@@ -326,11 +344,8 @@ const ENTRANCE_ALCOVE = { id: 'living', x0: 0.0, x1: 1.15, z0: -1.65, z1: 0.0 };
  * @returns {string} Room id
  */
 export function detectRoom(x, z) {
-  if (x >= 8.4 && x <= 9.6 && z >= 0.05 && z <= 3.6) {
+  if (x >= 8.4 && x <= 9.6 && z >= 0.05 && z <= HALLWAY_NORTH_LEG.z1) {
     return 'hallway';
-  }
-  if (x >= 0 && x <= 1.15 && z >= -1.65 && z <= 0) {
-    return 'living';
   }
 
   for (let i = 0; i < ROOMS.length; i++) {
@@ -342,7 +357,7 @@ export function detectRoom(x, z) {
 
   let bestId = ROOMS[0].id;
   let bestDistSq = Infinity;
-  const boxes = [...ROOMS, HALLWAY_NORTH_LEG, ENTRANCE_ALCOVE];
+  const boxes = FOOTPRINT;
   for (let i = 0; i < boxes.length; i++) {
     const r = boxes[i];
     const cx = Math.max(r.x0, Math.min(x, r.x1));
