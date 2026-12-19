@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { STYLES, STYLE_MAP, ROOMS, detectRoom } from './styles.js?v=20261219c';
-import { createTextures } from './textures.js?v=20261219c';
-import { createApartment } from './apartment.js?v=20261219c';
+import { STYLES, STYLE_MAP, ROOMS, detectRoom } from './styles.js?v=20261219d';
+import { createTextures } from './textures.js?v=20261219d';
+import { createApartment } from './apartment.js?v=20261219d';
 
 // ============================================================================
 // RENDERER, SCENE, CAMERA & LIGHTING SETUP
@@ -58,8 +58,8 @@ kitchenBounce.lookAt(2.0, 1.55, -2.35);
 scene.add(kitchenBounce);
 
 const masterBounce = new THREE.RectAreaLight('#ffd2a0', 2.8, 2.4, 1.8);
-masterBounce.position.set(-6.5, 1.55, 7.8);
-masterBounce.lookAt(-6.5, 1.55, 5.0);
+masterBounce.position.set(11.2, 1.55, 7.0);
+masterBounce.lookAt(11.2, 1.55, 4.0);
 scene.add(masterBounce);
 
 // ============================================================================
@@ -88,10 +88,10 @@ let pitch = -0.02;
 let bobPhase = 0;
 
 // Dollhouse orbit state
-const dollhouseTarget = new THREE.Vector3(-1.8, 0.4, 1.5);
+const dollhouseTarget = new THREE.Vector3(6.2, 0.4, 1.2);
 let orbitYaw = 0.65;
 let orbitPitch = 0.88;
-let orbitDist = 17.5;
+let orbitDist = 19.5;
 
 // ============================================================================
 // CONTINUOUS TIME-OF-DAY & THREE-POINT ARCHITECTURAL LIGHTING
@@ -483,8 +483,8 @@ document.addEventListener('pointerlockchange', () => {
 const PLAYER_RADIUS = 0.28;
 
 function collides(x, z) {
-  // Global outer apartment safety bounds (X: [-8.4, 4.8], Z: [-4.6, 8.0])
-  if (x < -8.35 || x > 4.75 || z < -4.55 || z > 7.95) return true;
+  // Global outer apartment safety bounds (X: [-0.05, 13.15], Z: [-5.4, 7.55])
+  if (x < -0.05 || x > 13.15 || z < -5.4 || z > 7.55) return true;
   const cols = apartment.getColliders();
   for (let i = 0; i < cols.length; i++) {
     const c = cols[i];
@@ -595,10 +595,10 @@ document.getElementById('btn-mood-evening')?.addEventListener('click', () => set
 const minimap = document.getElementById('minimap-canvas');
 const mmCtx = minimap ? minimap.getContext('2d') : null;
 
-const MM_MIN_X = -8.8;
-const MM_MAX_X = 5.2;
-const MM_MIN_Z = -5.0;
-const MM_MAX_Z = 8.4;
+const MM_MIN_X = -0.4;
+const MM_MAX_X = 13.6;
+const MM_MIN_Z = -5.8;
+const MM_MAX_Z = 8.0;
 
 function worldToMini(x, z) {
   const w = minimap.width;
@@ -631,14 +631,14 @@ function drawMinimap() {
     mmCtx.lineWidth = r.id === currentRoom ? 1.8 : 1;
 
     if (r.id === 'hallway') {
-      // L-shaped Hallway: East-West leg (x: -4.8..0.0, z: -0.4..1.0) + North leg (x: -4.8..-3.6, z: 1.0..4.4)
+      // L-shaped Hallway: East-West leg (x: 4.8..9.6, z: -1.25..0.05) + North leg (x: 8.4..9.6, z: 0.05..3.6)
       const poly = [
-        worldToMini(0.0, -0.4),
-        worldToMini(-4.8, -0.4),
-        worldToMini(-4.8, 4.4),
-        worldToMini(-3.6, 4.4),
-        worldToMini(-3.6, 1.0),
-        worldToMini(0.0, 1.0),
+        worldToMini(4.8, -1.25),
+        worldToMini(9.6, -1.25),
+        worldToMini(9.6, 3.6),
+        worldToMini(8.4, 3.6),
+        worldToMini(8.4, 0.05),
+        worldToMini(4.8, 0.05),
       ];
       mmCtx.beginPath();
       mmCtx.moveTo(poly[0][0], poly[0][1]);
@@ -704,33 +704,37 @@ minimap?.addEventListener('click', (e) => {
 // GUIDED AUTO-TOUR SPLINE WALKTHROUGH
 // ============================================================================
 const tourPoints = [
-  new THREE.Vector3(2.4, EYE_HEIGHT, 1.2),    // Start Living Room
-  new THREE.Vector3(2.4, EYE_HEIGHT, 6.0),    // Balcony
-  new THREE.Vector3(2.4, EYE_HEIGHT, 1.8),    // Back into Living Room
-  new THREE.Vector3(1.1, EYE_HEIGHT, -1.2),   // Dining & Kitchen
-  new THREE.Vector3(3.1, EYE_HEIGHT, -1.0),   // Around Kitchen Island
-  new THREE.Vector3(1.0, EYE_HEIGHT, 0.3),    // Toward Foyer
-  new THREE.Vector3(-0.6, EYE_HEIGHT, 0.3),   // Foyer & Hallway
-  new THREE.Vector3(-2.6, EYE_HEIGHT, 0.3),   // Hallway at Main Bath
-  new THREE.Vector3(-2.6, EYE_HEIGHT, -1.1),  // Peek Main Bath
-  new THREE.Vector3(-2.6, EYE_HEIGHT, 0.3),   // Back to Hallway
-  new THREE.Vector3(-3.9, EYE_HEIGHT, 0.3),   // Hallway
-  new THREE.Vector3(-4.3, EYE_HEIGHT, -0.35), // Playroom Doorway
-  new THREE.Vector3(-4.8, EYE_HEIGHT, -1.1),  // Peek Playroom
-  new THREE.Vector3(-4.2, EYE_HEIGHT, 0.3),   // Hallway Junction
-  new THREE.Vector3(-4.2, EYE_HEIGHT, 2.5),   // Hallway North Leg
-  new THREE.Vector3(-2.7, EYE_HEIGHT, 2.5),   // Peek Home Office
-  new THREE.Vector3(-4.2, EYE_HEIGHT, 2.6),   // Cross Hallway North Leg
-  new THREE.Vector3(-5.8, EYE_HEIGHT, 2.7),   // Kids' Bedroom
-  new THREE.Vector3(-4.2, EYE_HEIGHT, 2.7),   // Back to Hallway North Leg
-  new THREE.Vector3(-4.3, EYE_HEIGHT, 4.1),   // Hallway North End
-  new THREE.Vector3(-5.6, EYE_HEIGHT, 5.4),   // Master Bedroom
-  new THREE.Vector3(-3.1, EYE_HEIGHT, 5.5),   // Master Ensuite
-  new THREE.Vector3(-4.8, EYE_HEIGHT, 5.2),   // Return through Master
-  new THREE.Vector3(-4.3, EYE_HEIGHT, 4.1),   // Hallway North End (Return)
-  new THREE.Vector3(-4.2, EYE_HEIGHT, 0.3),   // Hallway Junction (Return)
-  new THREE.Vector3(-0.6, EYE_HEIGHT, 0.3),   // Foyer & Hallway (Return)
-  new THREE.Vector3(2.4, EYE_HEIGHT, 1.2),    // Back to Living Room
+  new THREE.Vector3(2.4, EYE_HEIGHT, 1.2),     // Start Living Room
+  new THREE.Vector3(2.4, EYE_HEIGHT, 6.0),     // Balcony
+  new THREE.Vector3(2.4, EYE_HEIGHT, 1.8),     // Back into Living Room
+  new THREE.Vector3(0.75, EYE_HEIGHT, 0.45),   // Approach Recessed Entrance Alcove
+  new THREE.Vector3(0.75, EYE_HEIGHT, -0.35),  // Entrance Alcove view
+  new THREE.Vector3(0.95, EYE_HEIGHT, 0.45),   // Clear Deer-Sconce Pillar
+  new THREE.Vector3(2.25, EYE_HEIGHT, 0.25),   // Toward Kitchen & Dining
+  new THREE.Vector3(2.25, EYE_HEIGHT, -1.25),  // Kitchen & Dining
+  new THREE.Vector3(3.45, EYE_HEIGHT, -0.60),  // Right of Dining Table toward Hallway
+  new THREE.Vector3(5.4, EYE_HEIGHT, -0.60),   // Enter Gallery Hallway
+  new THREE.Vector3(7.4, EYE_HEIGHT, -0.60),   // Hallway at Main Bath
+  new THREE.Vector3(7.4, EYE_HEIGHT, -1.95),   // Peek Main Bath
+  new THREE.Vector3(7.4, EYE_HEIGHT, -0.60),   // Back to Hallway
+  new THREE.Vector3(8.8, EYE_HEIGHT, -0.60),   // Hallway toward Playroom
+  new THREE.Vector3(9.15, EYE_HEIGHT, -1.20),  // Playroom Doorway
+  new THREE.Vector3(9.6, EYE_HEIGHT, -1.95),   // Peek Playroom
+  new THREE.Vector3(9.0, EYE_HEIGHT, -0.60),   // Hallway Junction
+  new THREE.Vector3(9.0, EYE_HEIGHT, 1.65),    // Hallway North Leg
+  new THREE.Vector3(7.5, EYE_HEIGHT, 1.65),    // Peek Home Office
+  new THREE.Vector3(9.0, EYE_HEIGHT, 1.85),    // Cross Hallway North Leg
+  new THREE.Vector3(10.6, EYE_HEIGHT, 1.85),   // Kids' Bedroom
+  new THREE.Vector3(9.0, EYE_HEIGHT, 1.85),    // Back to Hallway North Leg
+  new THREE.Vector3(9.1, EYE_HEIGHT, 3.3),     // Hallway North End
+  new THREE.Vector3(10.4, EYE_HEIGHT, 4.6),    // Master Suite
+  new THREE.Vector3(7.9, EYE_HEIGHT, 4.65),    // Master Ensuite
+  new THREE.Vector3(9.6, EYE_HEIGHT, 4.35),    // Return through Master
+  new THREE.Vector3(9.1, EYE_HEIGHT, 3.3),     // Hallway North End (Return)
+  new THREE.Vector3(9.0, EYE_HEIGHT, -0.60),   // Hallway Junction (Return)
+  new THREE.Vector3(5.4, EYE_HEIGHT, -0.60),   // Gallery Hallway (Return)
+  new THREE.Vector3(3.45, EYE_HEIGHT, -0.35),  // Past Dining Table (Return)
+  new THREE.Vector3(2.4, EYE_HEIGHT, 1.2),     // Back to Living Room
 ];
 
 const tourCurve = new THREE.CatmullRomCurve3(tourPoints, false, 'catmullrom', 0.35);
