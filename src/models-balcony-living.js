@@ -131,7 +131,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
   // ============================================================================
   // 1. SECTIONAL SOFA + SIDE TABLE + SLING ROCKER + WALL MASKS + TRACK LIGHT
-  //    Living Room East wall (X = 0.0), facing West (-X) toward Media Wall
+  //    Living Room West wall (X = 0.0), facing East (+X) toward Media Wall
   // ============================================================================
   function buildSectionalSofa(style) {
     const isMin = style.id === 'minimalist';
@@ -141,12 +141,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const isMid = style.id === 'midcentury';
 
     const sofaGroup = new THREE.Group();
-    sofaGroup.position.set(-0.68, 0, 2.65);
+    sofaGroup.position.set(0.68, 0, 2.65);
     aptGroup.add(sofaGroup);
 
     // AO shadows beneath main sofa span & north chaise
-    addAO(1.12, 3.15, -0.58, 2.75, aptGroup, 0.32);
-    addAO(0.95, 1.15, -1.42, 3.95, aptGroup, 0.28);
+    addAO(1.12, 3.15, 0.58, 2.75, aptGroup, 0.32);
+    addAO(0.95, 1.15, 1.42, 3.95, aptGroup, 0.28);
 
     // Materials
     const frameColor = isMin ? '#b9aa97' : (style.sofa || '#b9aa97');
@@ -170,12 +170,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const cushionMat3 = fabricMat(isMin ? '#9fb0bf' : (style.sofa || '#c5b8a5'), 0.92);
     const brassMat = mat('#c8a258', 0.26, 0.88);
 
-    // Local coordinates relative to (-0.68, 0, 2.65):
-    // East back edge near x = +0.58 (world X = -0.10, 10cm clear of East wall X=0)
-    // Main seat front edge at x = -0.38 (world X = -1.06)
+    // Local coordinates relative to (+0.68, 0, 2.65):
+    // West back edge near x = -0.58 (world X = +0.10, 10cm clear of West wall X=0)
+    // Main seat front edge at x = +0.38 (world X = +1.06)
     // Main span Z: local z = -1.40 .. +1.76 (world Z = 1.25 .. 4.41)
     // Deep chaise on NORTH end centered at local z = +1.30 (world Z = 3.95),
-    // extending WEST to local x = -1.12 (world X = -1.80)
+    // extending EAST to local x = +1.12 (world X = +1.80)
 
     const legH = isMed ? 0.10 : 0.14;
 
@@ -184,8 +184,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       // Slim matte-black steel sled legs (U-runners front-to-back)
       const sledZPositions = [-1.28, -0.22, 0.84, 1.66];
       sledZPositions.forEach((sz, idx) => {
-        const frontX = idx >= 2 ? -1.04 : -0.32;
-        const backX = 0.50;
+        const frontX = idx >= 2 ? 1.04 : 0.32;
+        const backX = -0.50;
         const pts = [
           new THREE.Vector3(frontX, legH + 0.02, sz),
           new THREE.Vector3(frontX, 0.015, sz),
@@ -196,21 +196,21 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       });
     } else if (isJap) {
       // Floating oak plinth base + low square wood feet
-      addRBox(0.94, 0.055, 3.12, 0.015, 2, legMat, 0.10, legH - 0.01, 0.18, sofaGroup);
-      addRBox(0.76, 0.055, 0.96, 0.015, 2, legMat, -0.74, legH - 0.01, 1.30, sofaGroup);
+      addRBox(0.94, 0.055, 3.12, 0.015, 2, legMat, -0.10, legH - 0.01, 0.18, sofaGroup);
+      addRBox(0.76, 0.055, 0.96, 0.015, 2, legMat, 0.74, legH - 0.01, 1.30, sofaGroup);
       const feet = [
-        [-0.30, -1.28], [0.48, -1.28], [-0.30, 0.72], [0.48, 0.72],
-        [-1.04, 0.88], [-1.04, 1.70], [0.48, 1.70],
+        [0.30, -1.28], [-0.48, -1.28], [0.30, 0.72], [-0.48, 0.72],
+        [1.04, 0.88], [1.04, 1.70], [-0.48, 1.70],
       ];
       feet.forEach(([fx, fz]) => addBox(0.05, legH - 0.03, 0.05, legMat, fx, (legH - 0.03) * 0.5, fz, sofaGroup));
     } else if (isMid) {
       // Walnut trim rail + splayed tapered legs with brass ferrules
-      addRBox(0.96, 0.05, 3.14, 0.012, 2, legMat, 0.10, legH + 0.01, 0.18, sofaGroup);
-      addRBox(0.76, 0.05, 0.96, 0.012, 2, legMat, -0.74, legH + 0.01, 1.30, sofaGroup);
+      addRBox(0.96, 0.05, 3.14, 0.012, 2, legMat, -0.10, legH + 0.01, 0.18, sofaGroup);
+      addRBox(0.76, 0.05, 0.96, 0.012, 2, legMat, 0.74, legH + 0.01, 1.30, sofaGroup);
       const midFeet = [
-        [-0.32, -1.30, -0.12, -0.10], [0.50, -1.30, 0.10, -0.10],
-        [-0.32, 0.78, -0.10, 0.0], [0.50, 0.78, 0.10, 0.0],
-        [-1.04, 0.88, -0.12, -0.06], [-1.04, 1.70, -0.12, 0.10], [0.50, 1.70, 0.10, 0.10],
+        [0.32, -1.30, 0.12, -0.10], [-0.50, -1.30, -0.10, -0.10],
+        [0.32, 0.78, 0.10, 0.0], [-0.50, 0.78, -0.10, 0.0],
+        [1.04, 0.88, 0.12, -0.06], [1.04, 1.70, 0.12, 0.10], [-0.50, 1.70, -0.10, 0.10],
       ];
       midFeet.forEach(([fx, fz, rz, rx]) => {
         const lg = new THREE.Group();
@@ -222,58 +222,58 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       });
     } else {
       // Mediterranean: low linen-skirted base with subtle recessed wood feet
-      addRBox(0.98, 0.16, 3.16, 0.03, 2, frameMat, 0.10, 0.11, 0.18, sofaGroup);
-      addRBox(0.78, 0.16, 0.98, 0.03, 2, frameMat, -0.74, 0.11, 1.30, sofaGroup);
+      addRBox(0.98, 0.16, 3.16, 0.03, 2, frameMat, -0.10, 0.11, 0.18, sofaGroup);
+      addRBox(0.78, 0.16, 0.98, 0.03, 2, frameMat, 0.74, 0.11, 1.30, sofaGroup);
     }
 
     // --- Upholstered Chassis / Platform ---
     const baseY = legH + 0.09;
     // Main body platform
-    addRBox(0.96, 0.17, 3.16, 0.035, 3, frameMat, 0.10, baseY, 0.18, sofaGroup);
+    addRBox(0.96, 0.17, 3.16, 0.035, 3, frameMat, -0.10, baseY, 0.18, sofaGroup);
     // Deep North Chaise platform (world Z center = 3.95 -> local z = +1.30)
-    addRBox(0.76, 0.17, 0.98, 0.035, 3, frameMat, -0.74, baseY, 1.30, sofaGroup);
+    addRBox(0.76, 0.17, 0.98, 0.035, 3, frameMat, 0.74, baseY, 1.30, sofaGroup);
 
     // --- Backrest & Armrests ---
-    // East backrest running full length along +X
-    addRBox(0.22, 0.56, 3.16, 0.05, 3, frameMat, 0.47, baseY + 0.30, 0.18, sofaGroup);
+    // West backrest running full length along -X
+    addRBox(0.22, 0.56, 3.16, 0.05, 3, frameMat, -0.47, baseY + 0.30, 0.18, sofaGroup);
     // South padded armrest
-    addRBox(0.94, 0.38, 0.18, 0.055, 3, frameMat, 0.09, baseY + 0.21, -1.31, sofaGroup);
+    addRBox(0.94, 0.38, 0.18, 0.055, 3, frameMat, -0.09, baseY + 0.21, -1.31, sofaGroup);
     // North slim chaise armrest (adjacent to balcony sheer curtain)
-    addRBox(1.18, 0.34, 0.15, 0.05, 3, frameMat, -0.02, baseY + 0.19, 1.71, sofaGroup);
+    addRBox(1.18, 0.34, 0.15, 0.05, 3, frameMat, 0.02, baseY + 0.19, 1.71, sofaGroup);
 
     // --- Seat Cushions (3 plush sections: South, Middle, North Chaise) ---
     const seatY = baseY + 0.16;
     const seatH = 0.17;
     const seatMat = isMin ? frameMat : frameMat;
     // South seat cushion
-    addRBox(0.84, seatH, 0.98, 0.055, 3, seatMat, 0.01, seatY, -0.72, sofaGroup);
+    addRBox(0.84, seatH, 0.98, 0.055, 3, seatMat, -0.01, seatY, -0.72, sofaGroup);
     // Middle seat cushion
-    addRBox(0.84, seatH, 0.98, 0.055, 3, seatMat, 0.01, seatY, 0.28, sofaGroup);
-    // Deep North chaise cushion extending West to local x = -1.12
-    addRBox(1.56, seatH, 0.92, 0.058, 3, seatMat, -0.35, seatY, 1.24, sofaGroup);
+    addRBox(0.84, seatH, 0.98, 0.055, 3, seatMat, -0.01, seatY, 0.28, sofaGroup);
+    // Deep North chaise cushion extending East to local x = +1.12
+    addRBox(1.56, seatH, 0.92, 0.058, 3, seatMat, 0.35, seatY, 1.24, sofaGroup);
 
     // --- Draped Throw / Knit Cover ---
     if (isMin) {
       // Signature dark slate-blue knit cover draped across the seats & chaise
       // Top layer covering seats + chaise seamlessly
-      addRBox(0.86, 0.038, 1.98, 0.018, 3, throwMat, -0.01, seatY + seatH * 0.5 + 0.008, -0.22, sofaGroup);
-      addRBox(1.58, 0.038, 0.94, 0.018, 3, throwMat, -0.36, seatY + seatH * 0.5 + 0.008, 1.24, sofaGroup);
+      addRBox(0.86, 0.038, 1.98, 0.018, 3, throwMat, 0.01, seatY + seatH * 0.5 + 0.008, -0.22, sofaGroup);
+      addRBox(1.58, 0.038, 0.94, 0.018, 3, throwMat, 0.36, seatY + seatH * 0.5 + 0.008, 1.24, sofaGroup);
       // Softly draped front waterfall overhang on main seats
-      addRBox(0.038, 0.24, 1.96, 0.016, 3, throwMat, -0.43, seatY - 0.03, -0.22, sofaGroup);
+      addRBox(0.038, 0.24, 1.96, 0.016, 3, throwMat, 0.43, seatY - 0.03, -0.22, sofaGroup);
       // Waterfall overhang on front & south edge of chaise
-      addRBox(0.04, 0.25, 0.93, 0.016, 3, throwMat, -1.14, seatY - 0.035, 1.24, sofaGroup);
-      addRBox(0.75, 0.22, 0.035, 0.015, 2, throwMat, -0.76, seatY - 0.02, 0.77, sofaGroup);
+      addRBox(0.04, 0.25, 0.93, 0.016, 3, throwMat, 1.14, seatY - 0.035, 1.24, sofaGroup);
+      addRBox(0.75, 0.22, 0.035, 0.015, 2, throwMat, 0.76, seatY - 0.02, 0.77, sofaGroup);
       // Subtle knit drape fold ribs for tactile realism
       [-0.88, -0.24, 0.36, 1.10, 1.46].forEach((fz) => {
         const lenX = fz > 0.8 ? 1.50 : 0.80;
-        const cx = fz > 0.8 ? -0.36 : -0.01;
+        const cx = fz > 0.8 ? 0.36 : 0.01;
         addRBox(lenX, 0.016, 0.055, 0.008, 2, throwMat, cx, seatY + seatH * 0.5 + 0.024, fz, sofaGroup, false, true);
       });
     } else {
       // Tasteful folded accent blanket casually draped over the chaise foot
-      addRBox(0.56, 0.032, 0.95, 0.014, 3, throwMat, -0.74, seatY + seatH * 0.5 + 0.012, 1.24, sofaGroup);
-      addRBox(0.036, 0.26, 0.94, 0.015, 2, throwMat, -1.03, seatY - 0.02, 1.24, sofaGroup);
-      addRBox(0.54, 0.20, 0.032, 0.014, 2, throwMat, -0.74, seatY - 0.01, 0.77, sofaGroup);
+      addRBox(0.56, 0.032, 0.95, 0.014, 3, throwMat, 0.74, seatY + seatH * 0.5 + 0.012, 1.24, sofaGroup);
+      addRBox(0.036, 0.26, 0.94, 0.015, 2, throwMat, 1.03, seatY - 0.02, 1.24, sofaGroup);
+      addRBox(0.54, 0.20, 0.032, 0.014, 2, throwMat, 0.74, seatY - 0.01, 0.77, sofaGroup);
     }
 
     // --- Plush Back Cushions (tilted gently against backrest) ---
@@ -282,12 +282,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       const bc = new THREE.Mesh(new RoundedBoxGeometry(0.20, 0.44, 0.92, 3, 0.065), frameMat);
       bc.castShadow = true;
       bc.receiveShadow = true;
-      place(bc, 0.28, seatY + 0.27, bz, 0, 0, -0.14, sofaGroup);
+      place(bc, -0.28, seatY + 0.27, bz, 0, 0, 0.14, sofaGroup);
 
       // Mid-century button tufting accents
       if (isMid) {
         [-0.24, 0.24].forEach((dz) => {
-          addCyl(0.014, 0.014, 0.02, 8, legMat, 0.18, seatY + 0.28, bz + dz, sofaGroup);
+          addCyl(0.014, 0.014, 0.02, 8, legMat, -0.18, seatY + 0.28, bz + dz, sofaGroup);
         });
       }
     });
@@ -297,12 +297,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const bolster = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.62, 18), bolsterMat);
     bolster.castShadow = true;
     bolster.receiveShadow = true;
-    place(bolster, 0.08, seatY + 0.19, 1.24, Math.PI / 2, 0, 0.15, sofaGroup);
+    place(bolster, -0.08, seatY + 0.19, 1.24, Math.PI / 2, 0, -0.15, sofaGroup);
     // Rounded bolster end caps
     [-0.31, 0.31].forEach((dz) => {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), bolsterMat);
       cap.scale.set(1, 1, 0.42);
-      place(cap, 0.08, seatY + 0.19, 1.24 + dz, 0, 0, 0, sofaGroup);
+      place(cap, -0.08, seatY + 0.19, 1.24 + dz, 0, 0, 0, sofaGroup);
     });
 
     // Accent square throw pillows casually propped
@@ -312,16 +312,16 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       p.receiveShadow = true;
       place(p, px, py, pz, rx, ry, rz, sofaGroup);
     };
-    addThrowPillow(0.11, seatY + 0.26, -1.04, 0.08, 0.34, -0.22, cushionMat1);
-    addThrowPillow(0.14, seatY + 0.25, -0.78, -0.05, 0.12, -0.18, cushionMat2, 0.12, 0.34, 0.34);
-    addThrowPillow(0.13, seatY + 0.26, 0.36, 0.04, -0.18, -0.20, cushionMat3, 0.12, 0.36, 0.36);
-    addThrowPillow(0.10, seatY + 0.26, 1.48, -0.10, -0.32, -0.22, cushionMat1, 0.12, 0.35, 0.35);
+    addThrowPillow(-0.11, seatY + 0.26, -1.04, 0.08, -0.34, 0.22, cushionMat1);
+    addThrowPillow(-0.14, seatY + 0.25, -0.78, -0.05, -0.12, 0.18, cushionMat2, 0.12, 0.34, 0.34);
+    addThrowPillow(-0.13, seatY + 0.26, 0.36, 0.04, 0.18, 0.20, cushionMat3, 0.12, 0.36, 0.36);
+    addThrowPillow(-0.10, seatY + 0.26, 1.48, -0.10, 0.32, 0.22, cushionMat1, 0.12, 0.35, 0.35);
 
-    // --- Small White Cloth-Draped Side Table at (-0.42, 0.95) ---
+    // --- Small White Cloth-Draped Side Table at (+0.42, 0.95) ---
     const sideTable = new THREE.Group();
-    sideTable.position.set(-0.42, 0, 0.95);
+    sideTable.position.set(0.42, 0, 0.95);
     aptGroup.add(sideTable);
-    addAO(0.56, 0.56, -0.42, 0.95, aptGroup, 0.24);
+    addAO(0.56, 0.56, 0.42, 0.95, aptGroup, 0.24);
 
     const clothMat = fabricMat('#f3f1eb', 0.92);
     // Gently flared draped white tablecloth skirt (LatheGeometry)
@@ -347,21 +347,21 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       addTube(pleatPts, 0.011, clothMat, sideTable, false, true, 10, 6);
     }
     // Small tabletop book & ceramic cup
-    addBook(0.16, 0.022, 0.21, isMin ? '#3a4f63' : (style.accent || '#7c5d46'), 0.02, 0.568, -0.02, 0.28, sideTable);
-    addCeramicVessel(0.042, 0.085, '#e8e2d8', -0.06, 0.556, 0.07, sideTable, 'gloss');
+    addBook(0.16, 0.022, 0.21, isMin ? '#3a4f63' : (style.accent || '#7c5d46'), -0.02, 0.568, -0.02, -0.28, sideTable);
+    addCeramicVessel(0.042, 0.085, '#e8e2d8', 0.06, 0.556, 0.07, sideTable, 'gloss');
 
-    // --- Sculpted Blue/Black Leather Sling Rocker Chair at (-0.88, 0.62) ---
+    // --- Sculpted Blue/Black Leather Sling Rocker Chair at (+0.88, 0.62) ---
     if (shared && typeof shared.buildSlingRocker === 'function') {
       const rockerSeat = isMin ? '#2a4361' : (style.accent || '#3a5470');
       const rockerMetal = isMin ? '#1b1d21' : (style.metal || '#1e2024');
-      // Facing coffee table at (-2.45, 2.55) from (-0.88, 0.62) => dx=-1.57, dz=+1.93
-      const ry = Math.atan2(-1.57, 1.93);
-      const rocker = shared.buildSlingRocker(-0.88, 0.62, ry, rockerSeat, rockerMetal);
+      // Facing coffee table at (+2.45, 2.55) from (+0.88, 0.62) => dx=+1.57, dz=+1.93
+      const ry = Math.atan2(1.57, 1.93);
+      const rocker = shared.buildSlingRocker(0.88, 0.62, ry, rockerSeat, rockerMetal);
       if (rocker && !rocker.parent) aptGroup.add(rocker);
     }
 
-    // --- 3 Colorful Geometric Wall Masks on East Wall at X = -0.04 ---
-    // Z = 0.15, 0.42, 0.68, Y = 1.48, facing West (-X)
+    // --- 3 Colorful Geometric Wall Masks on West Wall at X = +0.08 ---
+    // Z = 0.15, 0.42, 0.68, Y = 1.48, facing East (+X)
     const maskSpecs = [
       { z: 0.15, y: 1.48, base: '#d65a3a', brow: '#265394', nose: '#e5ae32', mouth: '#258780', eye: '#f4efe6', shape: 'shield' },
       { z: 0.42, y: 1.51, base: '#1e6e78', brow: '#e8b644', nose: '#d85244', mouth: '#242022', eye: '#f6f2ea', shape: 'hex' },
@@ -371,7 +371,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     maskSpecs.forEach((ms) => {
       const mg = new THREE.Group();
-      mg.position.set(-0.04, ms.y, ms.z);
+      mg.position.set(0.08, ms.y, ms.z);
       aptGroup.add(mg);
 
       const baseMat = mat(ms.base, 0.58, 0.05);
@@ -380,56 +380,56 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       const mouthMat = mat(ms.mouth, 0.55, 0.05);
       const eyeMat = mat(ms.eye, 0.45, 0.02);
 
-      // Wall standoff mount peg touching East wall (X = 0.0)
-      addCyl(0.018, 0.018, 0.036, 10, darkMaskMat, 0.022, 0, 0, mg, false, false).rotation.z = Math.PI / 2;
+      // Wall standoff mount peg touching West wall (X = 0.0)
+      addCyl(0.018, 0.018, 0.076, 10, darkMaskMat, -0.042, 0, 0, mg, false, false).rotation.z = Math.PI / 2;
 
       // Sculpted geometric mask base plate
       if (ms.shape === 'shield') {
         addRBox(0.022, 0.24, 0.145, 0.012, 2, baseMat, 0, 0, 0, mg);
         // Crown geometric triangle crest
         const crest = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.055, 3), browMat);
-        place(crest, -0.008, 0.135, 0, 0, Math.PI / 2, 0, mg);
+        place(crest, 0.008, 0.135, 0, 0, -Math.PI / 2, 0, mg);
         // Forehead chevron bar
-        addBox(0.016, 0.028, 0.125, browMat, -0.016, 0.072, 0, mg);
+        addBox(0.016, 0.028, 0.125, browMat, 0.016, 0.072, 0, mg);
       } else if (ms.shape === 'hex') {
         const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.022, 6), baseMat);
         hex.scale.set(1, 1, 1.32);
         hex.castShadow = true;
         place(hex, 0, 0, 0, 0, 0, Math.PI / 2, mg);
         // Geometric cheek color blocks
-        addBox(0.014, 0.058, 0.038, noseMat, -0.015, -0.015, -0.048, mg);
-        addBox(0.014, 0.058, 0.038, noseMat, -0.015, -0.015, 0.048, mg);
-        addBox(0.016, 0.026, 0.11, browMat, -0.016, 0.068, 0, mg);
+        addBox(0.014, 0.058, 0.038, noseMat, 0.015, -0.015, -0.048, mg);
+        addBox(0.014, 0.058, 0.038, noseMat, 0.015, -0.015, 0.048, mg);
+        addBox(0.016, 0.026, 0.11, browMat, 0.016, 0.068, 0, mg);
       } else {
         const oval = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.022, 18), baseMat);
         oval.scale.set(1.38, 1, 0.92);
         oval.castShadow = true;
         place(oval, 0, 0, 0, 0, 0, Math.PI / 2, mg);
         // Split-face modernist color overlay
-        addRBox(0.012, 0.19, 0.068, 0.006, 2, browMat, -0.013, 0, 0.034, mg);
-        addBox(0.016, 0.032, 0.088, mouthMat, -0.015, 0.105, 0, mg);
+        addRBox(0.012, 0.19, 0.068, 0.006, 2, browMat, 0.013, 0, 0.034, mg);
+        addBox(0.016, 0.032, 0.088, mouthMat, 0.015, 0.105, 0, mg);
       }
 
-      // 3D Eyes with dark pupils (protruding toward -X)
+      // 3D Eyes with dark pupils (protruding toward +X)
       [-0.036, 0.036].forEach((ez) => {
-        const eye = addCyl(0.018, 0.018, 0.012, 12, eyeMat, -0.016, 0.024, ez, mg, false, true);
+        const eye = addCyl(0.018, 0.018, 0.012, 12, eyeMat, 0.016, 0.024, ez, mg, false, true);
         eye.rotation.z = Math.PI / 2;
-        const pupil = addCyl(0.008, 0.008, 0.014, 10, darkMaskMat, -0.019, 0.024, ez, mg, false, false);
+        const pupil = addCyl(0.008, 0.008, 0.014, 10, darkMaskMat, 0.019, 0.024, ez, mg, false, false);
         pupil.rotation.z = Math.PI / 2;
       });
 
       // Raised geometric nose ridge
-      addRBox(0.024, 0.072, 0.024, 0.005, 2, noseMat, -0.022, -0.012, 0, mg);
+      addRBox(0.024, 0.072, 0.024, 0.005, 2, noseMat, 0.022, -0.012, 0, mg);
 
       // Bold geometric mouth bar + chin accent
-      addRBox(0.016, 0.022, 0.072, 0.005, 2, mouthMat, -0.018, -0.068, 0, mg);
-      addBox(0.012, 0.010, 0.044, darkMaskMat, -0.022, -0.096, 0, mg);
+      addRBox(0.016, 0.022, 0.072, 0.005, 2, mouthMat, 0.018, -0.068, 0, mg);
+      addBox(0.012, 0.010, 0.044, darkMaskMat, 0.022, -0.096, 0, mg);
     });
 
-    // --- Black 4-Spotlight Ceiling Track Light Parallel to East Sofa Wall ---
-    // X = -0.58, Y = H - 0.04, Z = 1.2..4.4 (center Z = 2.80, length = 3.20)
+    // --- Black 4-Spotlight Ceiling Track Light Parallel to West Sofa Wall ---
+    // X = +0.58, Y = H - 0.04, Z = 1.2..4.4 (center Z = 2.80, length = 3.20)
     const trackGroup = new THREE.Group();
-    trackGroup.position.set(-0.58, H - 0.04, 2.80);
+    trackGroup.position.set(0.58, H - 0.04, 2.80);
     ceilingGroup.add(trackGroup);
 
     const trackBlackMat = mat('#17191d', 0.34, 0.84);
@@ -448,10 +448,10 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // 4 adjustable spotlight heads evenly spaced along Z = 1.2..4.4
     const spotOffsets = [
-      { z: -1.30, rx: 0.18, rz: -0.45 },  // aims toward masks / south sofa
-      { z: -0.44, rx: 0.05, rz: -0.35 },  // aims toward sofa middle
-      { z: 0.44, rx: -0.08, rz: 0.32 },   // aims toward coffee table
-      { z: 1.30, rx: -0.15, rz: -0.38 },  // aims toward chaise / sheer curtain
+      { z: -1.30, rx: 0.18, rz: 0.45 },   // aims toward masks / south sofa
+      { z: -0.44, rx: 0.05, rz: 0.35 },   // aims toward sofa middle
+      { z: 0.44, rx: -0.08, rz: -0.32 },  // aims toward coffee table
+      { z: 1.30, rx: -0.15, rz: 0.38 },   // aims toward chaise / sheer curtain
     ];
 
     spotOffsets.forEach(({ z, rx, rz }) => {
@@ -481,18 +481,18 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
   // ============================================================================
   // 2. COFFEE TABLE (5 Style Variants)
-  //    Centered in living room at (-2.45, 2.55) with AO contact shadow
+  //    Centered in living room at (+2.45, 2.55) with AO contact shadow
   // ============================================================================
   function buildCoffeeTable(style) {
     const g = new THREE.Group();
-    g.position.set(-2.45, 0, 2.55);
+    g.position.set(2.45, 0, 2.55);
     aptGroup.add(g);
 
     const id = style.id || 'minimalist';
 
     if (id === 'minimalist') {
       // Exact photo match: slim chamfered pale-oak tabletop on delicate matte-black wireframe sled legs
-      addAO(0.92, 1.38, -2.45, 2.55, aptGroup, 0.25);
+      addAO(0.92, 1.38, 2.45, 2.55, aptGroup, 0.25);
 
       const paleOakMat = woodMat('#d8c3a3', TEX.oak_light, 0.5);
       const wireMat = mat('#1a1c20', 0.36, 0.86);
@@ -535,8 +535,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       });
 
       // Subtle minimalist tabletop accents
-      addBook(0.24, 0.024, 0.31, '#e8e2d7', -0.05, 0.414, 0.22, 0.14, g);
-      addBook(0.20, 0.018, 0.26, '#2d4152', -0.04, 0.435, 0.22, 0.26, g);
+      addBook(0.24, 0.024, 0.31, '#e8e2d7', 0.05, 0.414, 0.22, -0.14, g);
+      addBook(0.20, 0.018, 0.26, '#2d4152', 0.04, 0.435, 0.22, -0.26, g);
       // Small shallow matte ceramic catch-all bowl
       addLathe([
         new THREE.Vector2(0.0, 0),
@@ -544,11 +544,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
         new THREE.Vector2(0.095, 0.032),
         new THREE.Vector2(0.088, 0.036),
         new THREE.Vector2(0.05, 0.008),
-      ], 20, mat('#dcd6cb', 0.72, 0.02), 0.10, 0.402, -0.24, g);
+      ], 20, mat('#dcd6cb', 0.72, 0.02), -0.10, 0.402, -0.24, g);
 
     } else if (id === 'japandi') {
       // Fluted round travertine pedestal table + ceramic vase
-      addAO(1.12, 1.12, -2.45, 2.55, aptGroup, 0.28);
+      addAO(1.12, 1.12, 2.45, 2.55, aptGroup, 0.28);
 
       const travMat = mat('#dfd4c2', 0.76, 0.04, TEX.marble_veined ? { map: TEX.marble_veined } : {});
       // Thick round honed travertine top + bullnose rim
@@ -566,23 +566,23 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       }
 
       // Sculptural stoneware ceramic vase + curved ikebana dried branches
-      addCeramicVessel(0.085, 0.24, '#e7dfd2', 0.06, 0.387, -0.06, g, 'vase');
+      addCeramicVessel(0.085, 0.24, '#e7dfd2', -0.06, 0.387, -0.06, g, 'vase');
       const twigMat = mat('#5c4634', 0.82, 0.02);
       addTube([
-        new THREE.Vector3(0.06, 0.56, -0.06),
-        new THREE.Vector3(0.09, 0.70, -0.03),
-        new THREE.Vector3(0.16, 0.80, 0.03),
+        new THREE.Vector3(-0.06, 0.56, -0.06),
+        new THREE.Vector3(-0.09, 0.70, -0.03),
+        new THREE.Vector3(-0.16, 0.80, 0.03),
       ], 0.0045, twigMat, g, false, false, 12, 5);
       addTube([
-        new THREE.Vector3(0.06, 0.56, -0.06),
-        new THREE.Vector3(0.01, 0.68, -0.10),
-        new THREE.Vector3(-0.06, 0.76, -0.14),
+        new THREE.Vector3(-0.06, 0.56, -0.06),
+        new THREE.Vector3(-0.01, 0.68, -0.10),
+        new THREE.Vector3(0.06, 0.76, -0.14),
       ], 0.004, twigMat, g, false, false, 12, 5);
-      addBook(0.22, 0.022, 0.28, '#cfc5b4', -0.14, 0.398, 0.16, -0.35, g);
+      addBook(0.22, 0.022, 0.28, '#cfc5b4', 0.14, 0.398, 0.16, 0.35, g);
 
     } else if (id === 'mediterranean') {
       // Travertine plinth block + terracotta amphora
-      addAO(1.02, 1.32, -2.45, 2.55, aptGroup, 0.32);
+      addAO(1.02, 1.32, 2.45, 2.55, aptGroup, 0.32);
 
       const travMat = mat('#dfd1bc', 0.80, 0.03, TEX.marble_veined ? { map: TEX.marble_veined } : {});
       const shadowRecessMat = mat('#bfb09a', 0.85, 0.02);
@@ -595,22 +595,22 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
       // Handcrafted terracotta amphora with twin loop handles
       const terraMat = mat('#b96240', 0.82, 0.04);
-      addCeramicVessel(0.105, 0.29, '#b96240', 0.04, 0.365, -0.16, g, 'amphora');
+      addCeramicVessel(0.105, 0.29, '#b96240', -0.04, 0.365, -0.16, g, 'amphora');
       [-1, 1].forEach((side) => {
         addTube([
-          new THREE.Vector3(0.04 + side * 0.045, 0.61, -0.16),
-          new THREE.Vector3(0.04 + side * 0.115, 0.59, -0.16),
-          new THREE.Vector3(0.04 + side * 0.095, 0.51, -0.16),
+          new THREE.Vector3(-0.04 + side * 0.045, 0.61, -0.16),
+          new THREE.Vector3(-0.04 + side * 0.115, 0.59, -0.16),
+          new THREE.Vector3(-0.04 + side * 0.095, 0.51, -0.16),
         ], 0.009, terraMat, g, true, true, 12, 6);
       });
       // Olive-wood tray + white ceramic bowl
       const oliveMat = woodMat('#8f6842', TEX.oak_warm, 0.62);
-      addRBox(0.28, 0.018, 0.34, 0.008, 2, oliveMat, -0.06, 0.374, 0.24, g);
-      addCeramicVessel(0.07, 0.065, '#f0ebe1', -0.06, 0.383, 0.24, g, 'jar');
+      addRBox(0.28, 0.018, 0.34, 0.008, 2, oliveMat, 0.06, 0.374, 0.24, g);
+      addCeramicVessel(0.07, 0.065, '#f0ebe1', 0.06, 0.383, 0.24, g, 'jar');
 
     } else if (id === 'industrial') {
       // Thick dark walnut slab on blackened-steel frame + metal tray
-      addAO(0.96, 1.44, -2.45, 2.55, aptGroup, 0.3);
+      addAO(0.96, 1.44, 2.45, 2.55, aptGroup, 0.3);
 
       const walnutMat = woodMat('#4e3626', TEX.walnut_dark, 0.52);
       const steelFrameMat = mat('#202226', 0.40, 0.86);
@@ -638,18 +638,18 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
       // Blackened-metal rectangular tray + smoked tumbler & architecture book
       const trayMat = mat('#2c2f34', 0.32, 0.88);
-      addBox(0.32, 0.008, 0.42, trayMat, 0.05, 0.422, -0.14, g);
-      addBox(0.32, 0.028, 0.01, trayMat, 0.05, 0.432, -0.35, g);
-      addBox(0.32, 0.028, 0.01, trayMat, 0.05, 0.432, 0.07, g);
-      addBox(0.01, 0.028, 0.42, trayMat, -0.11, 0.432, -0.14, g);
-      addBox(0.01, 0.028, 0.42, trayMat, 0.21, 0.432, -0.14, g);
-      addCyl(0.036, 0.032, 0.085, 16, ctx.glassMat || mat('#2a3036', 0.12, 0.15, { transparent: true, opacity: 0.65 }), 0.09, 0.468, -0.22, g);
-      addCeramicVessel(0.052, 0.12, '#3a3d42', 0.02, 0.426, -0.04, g, 'jar');
-      addBook(0.24, 0.028, 0.30, '#2e3136', -0.08, 0.432, 0.34, -0.18, g);
+      addBox(0.32, 0.008, 0.42, trayMat, -0.05, 0.422, -0.14, g);
+      addBox(0.32, 0.028, 0.01, trayMat, -0.05, 0.432, -0.35, g);
+      addBox(0.32, 0.028, 0.01, trayMat, -0.05, 0.432, 0.07, g);
+      addBox(0.01, 0.028, 0.42, trayMat, 0.11, 0.432, -0.14, g);
+      addBox(0.01, 0.028, 0.42, trayMat, -0.21, 0.432, -0.14, g);
+      addCyl(0.036, 0.032, 0.085, 16, ctx.glassMat || mat('#2a3036', 0.12, 0.15, { transparent: true, opacity: 0.65 }), -0.09, 0.468, -0.22, g);
+      addCeramicVessel(0.052, 0.12, '#3a3d42', -0.02, 0.426, -0.04, g, 'jar');
+      addBook(0.24, 0.028, 0.30, '#2e3136', 0.08, 0.432, 0.34, 0.18, g);
 
     } else {
       // Mid-century: rounded oval teak tabletop on tapered brass-tipped legs + vintage bowl
-      addAO(0.92, 1.38, -2.45, 2.55, aptGroup, 0.26);
+      addAO(0.92, 1.38, 2.45, 2.55, aptGroup, 0.26);
 
       const teakMat = woodMat('#9e6034', TEX.oak_warm, 0.44);
       const brassMat = mat('#cda659', 0.26, 0.9);
@@ -689,12 +689,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
         new THREE.Vector2(0.15, 0.088),
         new THREE.Vector2(0.14, 0.092),
         new THREE.Vector2(0.055, 0.012),
-      ], 24, bowlMat, 0.02, 0.416, -0.12, g);
+      ], 24, bowlMat, -0.02, 0.416, -0.12, g);
       const sphMat1 = mat('#d9a43c', 0.38, 0.05);
       const sphMat2 = mat('#c85a38', 0.45, 0.04);
-      place(new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 12), sphMat1), 0.04, 0.46, -0.15, 0, 0, 0, g);
-      place(new THREE.Mesh(new THREE.SphereGeometry(0.030, 14, 12), sphMat2), -0.02, 0.455, -0.09, 0, 0, 0, g);
-      addBook(0.21, 0.022, 0.27, '#e2b858', -0.02, 0.427, 0.28, 0.22, g);
+      place(new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 12), sphMat1), -0.04, 0.46, -0.15, 0, 0, 0, g);
+      place(new THREE.Mesh(new THREE.SphereGeometry(0.030, 14, 12), sphMat2), 0.02, 0.455, -0.09, 0, 0, 0, g);
+      addBook(0.21, 0.022, 0.27, '#e2b858', 0.02, 0.427, 0.28, -0.22, g);
     }
 
     return g;
@@ -702,7 +702,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
   // ============================================================================
   // 3. MEDIA WALL: FLOATING CREDENZA + 75" 4K TV + DREAMCATCHERS + PLANT
-  //    West wall (X = -4.8), facing East (+X) toward the sofa
+  //    East wall (X = +4.8), facing West (-X) toward the sofa
   // ============================================================================
   function buildMediaWall(style) {
     const id = style.id || 'minimalist';
@@ -715,15 +715,15 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const mediaGroup = new THREE.Group();
     aptGroup.add(mediaGroup);
 
-    // --- Long Floating Credenza centered at (-4.52, 0, 2.65), length 3.35m along Z ---
+    // --- Long Floating Credenza centered at (+4.52, 0, 2.65), length 3.35m along Z ---
     const credGroup = new THREE.Group();
-    credGroup.position.set(-4.52, 0, 2.65);
+    credGroup.position.set(4.52, 0, 2.65);
     mediaGroup.add(credGroup);
 
-    addAO(0.58, 3.45, -4.50, 2.65, aptGroup, 0.26);
+    addAO(0.58, 3.45, 4.50, 2.65, aptGroup, 0.26);
 
     const credLen = 3.35;
-    const credDepth = 0.44; // local X: -0.22 (wall) to +0.22 (front facing +X)
+    const credDepth = 0.44; // local X: +0.22 (wall) to -0.22 (front facing -X)
     const credH = 0.42;
     const floatY = 0.22;    // bottom at Y = 0.22, top at Y = 0.64
     const midY = floatY + credH * 0.5;
@@ -740,10 +740,10 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const plankT = 0.026;
     addRBox(credDepth, plankT, credLen, 0.006, 2, carcassMat, 0, topY - plankT * 0.5, 0, credGroup);
     addRBox(credDepth, plankT, credLen, 0.006, 2, carcassMat, 0, floatY + plankT * 0.5, 0, credGroup);
-    addBox(0.022, credH - plankT * 2, credLen - 0.01, warmOakMat, -credDepth * 0.5 + 0.011, midY, 0, credGroup);
+    addBox(0.022, credH - plankT * 2, credLen - 0.01, warmOakMat, credDepth * 0.5 - 0.011, midY, 0, credGroup);
 
     // Recessed wall mounting cleat underneath
-    addBox(0.10, 0.05, credLen - 0.24, mat('#202226', 0.7, 0.2), -credDepth * 0.5 + 0.06, floatY - 0.025, 0, credGroup, false, false);
+    addBox(0.10, 0.05, credLen - 0.24, mat('#202226', 0.7, 0.2), credDepth * 0.5 - 0.06, floatY - 0.025, 0, credGroup, false, false);
 
     // Outer end walls & inner dividers separating the open cubbies from center cabinets
     const innerH = credH - plankT * 2;
@@ -755,7 +755,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
     // Horizontal middle shelf inside BOTH warm-oak end cubbies
     [-halfLen + cubbyLen * 0.5, halfLen - cubbyLen * 0.5].forEach((cz) => {
-      addBox(credDepth - 0.03, 0.02, cubbyLen - 0.026, warmOakMat, 0.005, midY, cz, credGroup);
+      addBox(credDepth - 0.03, 0.02, cubbyLen - 0.026, warmOakMat, -0.005, midY, cz, credGroup);
     });
 
     // --- Stock BOTH Open Warm-Oak End Cubbies with Real 3D Books & Ceramic Jars ---
@@ -765,33 +765,33 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const northCubbyZ = halfLen - cubbyLen * 0.5;
 
     // South cubby — Lower shelf: horizontal stack of hardcover books + ceramic jar
-    addBook(0.24, 0.028, 0.19, '#233b4d', 0.02, lowerShelfY + 0.014, southCubbyZ - 0.10, 0.04, credGroup);
-    addBook(0.22, 0.024, 0.18, '#dcd4c6', 0.02, lowerShelfY + 0.040, southCubbyZ - 0.10, -0.05, credGroup);
-    addBook(0.20, 0.022, 0.16, '#b85b3f', 0.02, lowerShelfY + 0.063, southCubbyZ - 0.09, 0.08, credGroup);
-    addCeramicVessel(0.062, 0.125, '#e8e2d6', 0.03, lowerShelfY, southCubbyZ + 0.13, credGroup, 'jar');
+    addBook(0.24, 0.028, 0.19, '#233b4d', -0.02, lowerShelfY + 0.014, southCubbyZ - 0.10, -0.04, credGroup);
+    addBook(0.22, 0.024, 0.18, '#dcd4c6', -0.02, lowerShelfY + 0.040, southCubbyZ - 0.10, 0.05, credGroup);
+    addBook(0.20, 0.022, 0.16, '#b85b3f', -0.02, lowerShelfY + 0.063, southCubbyZ - 0.09, -0.08, credGroup);
+    addCeramicVessel(0.062, 0.125, '#e8e2d6', -0.03, lowerShelfY, southCubbyZ + 0.13, credGroup, 'jar');
 
     // South cubby — Upper shelf: upright row of colorful hardcover books + lidded ceramic pot
     const sBookColors = ['#2d4859', '#d9a441', '#c75c42', '#e5dfd2', '#3d5e54'];
     sBookColors.forEach((col, i) => {
       const bh = 0.125 + (i % 3) * 0.012;
       const bt = 0.022 + (i % 2) * 0.005;
-      addBook(0.18, bt, bh, col, 0.02, upperShelfY + bh * 0.5, southCubbyZ - 0.18 + i * 0.032, 0, credGroup)
+      addBook(0.18, bt, bh, col, -0.02, upperShelfY + bh * 0.5, southCubbyZ - 0.18 + i * 0.032, 0, credGroup)
         .rotation.x = Math.PI / 2;
     });
-    addCeramicVessel(0.054, 0.11, '#3b5868', 0.03, upperShelfY, southCubbyZ + 0.12, credGroup, 'vase');
+    addCeramicVessel(0.054, 0.11, '#3b5868', -0.03, upperShelfY, southCubbyZ + 0.12, credGroup, 'vase');
 
     // North cubby — Lower shelf: ceramic jars + small horizontal art books
-    addCeramicVessel(0.065, 0.13, '#c8714e', 0.03, lowerShelfY, northCubbyZ - 0.14, credGroup, 'jar');
-    addBook(0.24, 0.026, 0.19, '#31363c', 0.02, lowerShelfY + 0.013, northCubbyZ + 0.09, -0.04, credGroup);
-    addBook(0.22, 0.024, 0.17, '#c7b89e', 0.02, lowerShelfY + 0.038, northCubbyZ + 0.09, 0.06, credGroup);
-    addBook(0.19, 0.020, 0.15, '#2b5060', 0.02, lowerShelfY + 0.060, northCubbyZ + 0.10, -0.02, credGroup);
+    addCeramicVessel(0.065, 0.13, '#c8714e', -0.03, lowerShelfY, northCubbyZ - 0.14, credGroup, 'jar');
+    addBook(0.24, 0.026, 0.19, '#31363c', -0.02, lowerShelfY + 0.013, northCubbyZ + 0.09, 0.04, credGroup);
+    addBook(0.22, 0.024, 0.17, '#c7b89e', -0.02, lowerShelfY + 0.038, northCubbyZ + 0.09, -0.06, credGroup);
+    addBook(0.19, 0.020, 0.15, '#2b5060', -0.02, lowerShelfY + 0.060, northCubbyZ + 0.10, 0.02, credGroup);
 
     // North cubby — Upper shelf: ceramic jar + vertical books leaning
-    addCeramicVessel(0.055, 0.12, '#e6e0d4', 0.03, upperShelfY, northCubbyZ - 0.12, credGroup, 'jar');
-    addCeramicVessel(0.042, 0.088, '#8fa399', 0.06, upperShelfY, northCubbyZ - 0.01, credGroup, 'gloss');
+    addCeramicVessel(0.055, 0.12, '#e6e0d4', -0.03, upperShelfY, northCubbyZ - 0.12, credGroup, 'jar');
+    addCeramicVessel(0.042, 0.088, '#8fa399', -0.06, upperShelfY, northCubbyZ - 0.01, credGroup, 'gloss');
     ['#364958', '#d27c54', '#e4dccb', '#283642'].forEach((col, i) => {
       const bh = 0.13 + (i % 2) * 0.014;
-      addBook(0.18, 0.024, bh, col, 0.02, upperShelfY + bh * 0.5, northCubbyZ + 0.09 + i * 0.030, 0, credGroup)
+      addBook(0.18, 0.024, bh, col, -0.02, upperShelfY + bh * 0.5, northCubbyZ + 0.09 + i * 0.030, 0, credGroup)
         .rotation.x = Math.PI / 2;
     });
 
@@ -800,10 +800,10 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const gap = 0.006;
     const doorW = (centerLen - gap * (doorCount + 1)) / doorCount;
     const doorH = innerH - 0.008;
-    const doorX = credDepth * 0.5 - 0.012;
+    const doorX = -credDepth * 0.5 + 0.012;
 
     // Dark recessed interior box behind center doors so gaps read as crisp shadows
-    addBox(credDepth - 0.05, innerH, centerLen - 0.01, mat('#15171a', 0.85, 0.05), -0.01, midY, 0, credGroup, false, true);
+    addBox(credDepth - 0.05, innerH, centerLen - 0.01, mat('#15171a', 0.85, 0.05), 0.01, midY, 0, credGroup, false, true);
 
     const tealDoorMat = mat('#214252', 0.66, 0.08);
     const blackDoorMat = mat('#1d2024', 0.62, 0.10);
@@ -820,46 +820,46 @@ export function createLivingCoreModels(TEX, ctx, shared) {
         addRBox(0.022, doorH, doorW, 0.004, 2, dMat, doorX, midY, dz, credGroup);
       } else if (isJap) {
         // Vertical fluted light-oak slatted doors
-        addBox(0.014, doorH, doorW, lightOakMat, doorX - 0.005, midY, dz, credGroup);
+        addBox(0.014, doorH, doorW, lightOakMat, doorX + 0.005, midY, dz, credGroup);
         const slatCount = 12;
         for (let s = 0; s < slatCount; s++) {
           const sz = dz - doorW * 0.46 + (s / (slatCount - 1)) * doorW * 0.92;
-          addBox(0.012, doorH - 0.006, 0.016, lightOakMat, doorX + 0.006, midY, sz, credGroup);
+          addBox(0.012, doorH - 0.006, 0.016, lightOakMat, doorX - 0.006, midY, sz, credGroup);
         }
       } else if (isMed) {
         // Warm cream framed doors with woven rattan inset
         addRBox(0.022, doorH, doorW, 0.005, 2, medCreamMat, doorX, midY, dz, credGroup);
-        addBox(0.008, doorH - 0.07, doorW - 0.07, fabricMat('#c9b28e', 0.88), doorX + 0.01, midY, dz, credGroup);
+        addBox(0.008, doorH - 0.07, doorW - 0.07, fabricMat('#c9b28e', 0.88), doorX - 0.01, midY, dz, credGroup);
       } else if (isInd) {
         // Ribbed blackened steel doors + industrial pulls
         addRBox(0.022, doorH, doorW, 0.003, 2, indMetalDoorMat, doorX, midY, dz, credGroup);
-        addBox(0.016, 0.09, 0.012, mat('#15171a', 0.35, 0.9), doorX + 0.016, midY, dz + (i % 2 === 0 ? doorW * 0.38 : -doorW * 0.38), credGroup);
+        addBox(0.016, 0.09, 0.012, mat('#15171a', 0.35, 0.9), doorX - 0.016, midY, dz + (i % 2 === 0 ? doorW * 0.38 : -doorW * 0.38), credGroup);
       } else {
         // Mid-century rich walnut doors with brass tab pulls
         addRBox(0.022, doorH, doorW, 0.004, 2, darkWalnutMat, doorX, midY, dz, credGroup);
-        addBox(0.012, 0.014, 0.055, brassTabMat, doorX + 0.014, midY + doorH * 0.44, dz, credGroup);
+        addBox(0.012, 0.014, 0.055, brassTabMat, doorX - 0.014, midY + doorH * 0.44, dz, credGroup);
       }
     }
 
     // Sleek matte-black soundbar centered on credenza top beneath TV
-    addRBox(0.09, 0.058, 0.96, 0.012, 2, mat('#181a1e', 0.42, 0.45), 0.04, topY + 0.029, 0, credGroup);
+    addRBox(0.09, 0.058, 0.96, 0.012, 2, mat('#181a1e', 0.42, 0.45), -0.04, topY + 0.029, 0, credGroup);
 
-    // --- Ultra-Thin 75-Inch Black 4K TV at (-4.75, 1.54, 2.65) ---
+    // --- Ultra-Thin 75-Inch Black 4K TV at (+4.72, 1.54, 2.65) ---
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(-4.75, 1.54, 2.65);
+    tvGroup.position.set(4.72, 1.54, 2.65);
     mediaGroup.add(tvGroup);
 
     const tvW = 1.67; // 75" diagonal 16:9 width along Z
     const tvH = 0.95; // 75" diagonal 16:9 height along Y
     const tvChassisMat = mat('#111316', 0.34, 0.65);
 
-    // Recessed wall-mount bracket anchoring TV to West wall (X = -4.80)
-    addBox(0.045, 0.38, 0.56, mat('#1a1c20', 0.5, 0.8), -0.026, 0, 0, tvGroup, false, false);
+    // Recessed wall-mount bracket anchoring TV to East wall (X = +4.80)
+    addBox(0.065, 0.38, 0.56, mat('#1a1c20', 0.5, 0.8), 0.044, 0, 0, tvGroup, false, false);
 
     // Ultra-thin TV body & razor bezel
     addRBox(0.024, tvH, tvW, 0.005, 2, tvChassisMat, 0, 0, 0, tvGroup, true, true);
 
-    // 4K Ambient Display Screen facing EAST (+X)
+    // 4K Ambient Display Screen facing WEST (-X)
     const screenMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: TEX?.tv_screen || null,
@@ -870,7 +870,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       metalness: 0.12,
     });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(tvW - 0.024, tvH - 0.024), screenMat);
-    place(screen, 0.013, 0, 0, 0, Math.PI / 2, 0, tvGroup);
+    place(screen, -0.013, 0, 0, 0, -Math.PI / 2, 0, tvGroup);
 
     // Subtle Warm LED Rear Glow Strip + Soft Ambient Wall Halo
     const ledColor = style.lightColor || '#ffe1ad';
@@ -881,12 +881,12 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       roughness: 0.3,
     });
     // Perimeter LED strips behind TV panel
-    addBox(0.008, 0.014, tvW - 0.14, ledStripMat, -0.016, tvH * 0.5 - 0.05, 0, tvGroup, false, false);
-    addBox(0.008, 0.014, tvW - 0.14, ledStripMat, -0.016, -tvH * 0.5 + 0.05, 0, tvGroup, false, false);
-    addBox(0.008, tvH - 0.12, 0.014, ledStripMat, -0.016, 0, tvW * 0.5 - 0.06, tvGroup, false, false);
-    addBox(0.008, tvH - 0.12, 0.014, ledStripMat, -0.016, 0, -tvW * 0.5 + 0.06, tvGroup, false, false);
+    addBox(0.008, 0.014, tvW - 0.14, ledStripMat, 0.016, tvH * 0.5 - 0.05, 0, tvGroup, false, false);
+    addBox(0.008, 0.014, tvW - 0.14, ledStripMat, 0.016, -tvH * 0.5 + 0.05, 0, tvGroup, false, false);
+    addBox(0.008, tvH - 0.12, 0.014, ledStripMat, 0.016, 0, tvW * 0.5 - 0.06, tvGroup, false, false);
+    addBox(0.008, tvH - 0.12, 0.014, ledStripMat, 0.016, 0, -tvW * 0.5 + 0.06, tvGroup, false, false);
 
-    // Soft warm backlight halo wash on the West wall behind TV
+    // Soft warm backlight halo wash on the East wall behind TV
     const haloMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(ledColor),
       transparent: true,
@@ -894,11 +894,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       depthWrite: false,
     });
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(tvW + 0.22, tvH + 0.20), haloMat);
-    place(halo, -0.044, 0, 0, 0, Math.PI / 2, 0, tvGroup);
+    place(halo, 0.074, 0, 0, 0, -Math.PI / 2, 0, tvGroup);
 
-    // --- Black Geometric Metal Dreamcatcher-Style Wall Sculptures at (-4.77, 1.72, 0.72) ---
+    // --- Black Geometric Metal Dreamcatcher-Style Wall Sculptures at (+4.72, 1.72, 0.72) ---
     const dcGroup = new THREE.Group();
-    dcGroup.position.set(-4.77, 1.72, 0.72);
+    dcGroup.position.set(4.72, 1.72, 0.72);
     mediaGroup.add(dcGroup);
 
     const dcMat = mat('#17191d', 0.30, 0.88);
@@ -907,13 +907,13 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       sub.position.set(0, cy, cz);
       dcGroup.add(sub);
 
-      // Outer hoop in YZ plane (facing +X)
+      // Outer hoop in YZ plane (facing -X)
       const hoop = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.0055, 8, 36), dcMat);
-      place(hoop, 0, 0, 0, 0, Math.PI / 2, 0, sub);
+      place(hoop, 0, 0, 0, 0, -Math.PI / 2, 0, sub);
 
       if (hasOuterRing) {
         const innerHoop = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.54, 0.0038, 8, 28), dcMat);
-        place(innerHoop, 0.004, 0, 0, 0, Math.PI / 2, 0, sub);
+        place(innerHoop, -0.004, 0, 0, 0, -Math.PI / 2, 0, sub);
       }
 
       // Inscribed geometric web (hexagram / diamond wires)
@@ -921,14 +921,14 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       for (let i = 0; i < spokes; i++) {
         const a1 = (i / spokes) * Math.PI * 2;
         const a2 = ((i + 2) / spokes) * Math.PI * 2;
-        const p1 = new THREE.Vector3(0.002, Math.sin(a1) * radius, Math.cos(a1) * radius);
-        const p2 = new THREE.Vector3(0.002, Math.sin(a2) * radius, Math.cos(a2) * radius);
+        const p1 = new THREE.Vector3(-0.002, Math.sin(a1) * radius, Math.cos(a1) * radius);
+        const p2 = new THREE.Vector3(-0.002, Math.sin(a2) * radius, Math.cos(a2) * radius);
         addTube([p1, p2], 0.0026, dcMat, sub, false, false, 4, 5);
       }
       // Small geometric diamond center medallion
       const centerDia = new THREE.Mesh(new THREE.OctahedronGeometry(radius * 0.14, 0), dcMat);
       centerDia.scale.set(0.35, 1.0, 1.0);
-      place(centerDia, 0.006, 0, 0, 0, 0, 0, sub);
+      place(centerDia, -0.006, 0, 0, 0, 0, 0, sub);
 
       // Hanging geometric wire tassels & diamond feather drops below the hoop
       for (let t = 0; t < tasselCount; t++) {
@@ -937,14 +937,14 @@ export function createLivingCoreModels(TEX, ctx, shared) {
         const attachY = -Math.sqrt(Math.max(0.0001, radius * radius - tz * tz));
         const dropLen = (t === Math.floor(tasselCount / 2) ? 0.34 : 0.23) * (radius / 0.24);
         addTube([
-          new THREE.Vector3(0.002, attachY, tz),
-          new THREE.Vector3(0.002, attachY - dropLen, tz),
+          new THREE.Vector3(-0.002, attachY, tz),
+          new THREE.Vector3(-0.002, attachY - dropLen, tz),
         ], 0.0022, dcMat, sub, false, false, 4, 5);
 
         // Stylized geometric metal feather/diamond tip
         const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), dcMat);
         drop.scale.set(0.28, 1.85, 0.72);
-        place(drop, 0.003, attachY - dropLen - 0.026, tz, 0, 0, 0, sub);
+        place(drop, -0.003, attachY - dropLen - 0.026, tz, 0, 0, 0, sub);
       }
     };
 
@@ -953,9 +953,9 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     buildDreamcatcher(-0.18, 0.26, 0.15, false, 2);
     buildDreamcatcher(0.20, -0.24, 0.12, false, 1);
 
-    // --- Lush Potted Indoor Plant on North End of Credenza at (-4.48, 4.42) ---
+    // --- Lush Potted Indoor Plant on North End of Credenza at (+4.48, 4.42) ---
     if (shared && typeof shared.buildPlant === 'function') {
-      const plant = shared.buildPlant(-4.48, 4.42, style, 1.05);
+      const plant = shared.buildPlant(4.48, 4.42, style, 1.05);
       if (plant && !plant.parent) aptGroup.add(plant);
     }
 
@@ -964,7 +964,7 @@ export function createLivingCoreModels(TEX, ctx, shared) {
 
   // ============================================================================
   // 4. BALCONY FURNITURE
-  //    Balcony bounds: X: [-4.8, 0.0], Z: [5.0, 7.6]
+  //    Balcony bounds: X: [0.0, 4.8], Z: [5.0, 7.6]
   // ============================================================================
   function buildBalconyFurniture(style) {
     const balcGroup = new THREE.Group();
@@ -974,11 +974,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     const wovenBlackMat = fabricMat('#202226', 0.88);
     const cushionPadMat = fabricMat('#32363d', 0.90);
 
-    // --- 1. Round Dark Smoked-Glass Bistro Table at (-2.15, 6.25) ---
+    // --- 1. Round Dark Smoked-Glass Bistro Table at (+2.15, 6.25) ---
     const tableG = new THREE.Group();
-    tableG.position.set(-2.15, 0, 6.25);
+    tableG.position.set(2.15, 0, 6.25);
     balcGroup.add(tableG);
-    addAO(1.12, 1.12, -2.15, 6.25, aptGroup, 0.26);
+    addAO(1.12, 1.12, 2.15, 6.25, aptGroup, 0.26);
 
     const tableH = 0.73;
     const tableR = 0.48;
@@ -1022,8 +1022,8 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     }
 
     // Small outdoor frosted-glass candle lantern on bistro table
-    addCyl(0.055, 0.048, 0.14, 16, ctx.frostedGlassMat || mat('#eef2f4', 0.35, 0.05, { transparent: true, opacity: 0.65 }), 0.05, tableH + 0.076, -0.04, tableG);
-    addCyl(0.022, 0.022, 0.06, 10, mat('#fff4dd', 0.6, 0.0, { emissive: '#ffdfaa', emissiveIntensity: 0.6 }), 0.05, tableH + 0.04, -0.04, tableG, false, false);
+    addCyl(0.055, 0.048, 0.14, 16, ctx.frostedGlassMat || mat('#eef2f4', 0.35, 0.05, { transparent: true, opacity: 0.65 }), -0.05, tableH + 0.076, -0.04, tableG);
+    addCyl(0.022, 0.022, 0.06, 10, mat('#fff4dd', 0.6, 0.0, { emissive: '#ffdfaa', emissiveIntensity: 0.6 }), -0.05, tableH + 0.04, -0.04, tableG, false, false);
 
     // --- 2. 3 Black Woven Outdoor Lounge/Bistro Chairs around South/East side (Z ~ 5.45..5.65) ---
     const buildWovenChair = (cx, cz, ry) => {
@@ -1111,20 +1111,20 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       });
     };
 
-    // 3 chairs arranged naturally around South/East side of bistro table at (-2.15, 6.25)
-    buildWovenChair(-2.72, 5.56, Math.atan2(-2.15 - (-2.72), 6.25 - 5.56));
-    buildWovenChair(-2.08, 5.46, Math.atan2(-2.15 - (-2.08), 6.25 - 5.46));
-    buildWovenChair(-1.42, 5.65, Math.atan2(-2.15 - (-1.42), 6.25 - 5.65));
+    // 3 chairs arranged naturally around South/West side of bistro table at (+2.15, 6.25)
+    buildWovenChair(2.72, 5.56, Math.atan2(2.15 - 2.72, 6.25 - 5.56));
+    buildWovenChair(2.08, 5.46, Math.atan2(2.15 - 2.08, 6.25 - 5.46));
+    buildWovenChair(1.42, 5.65, Math.atan2(2.15 - 1.42, 6.25 - 5.65));
 
-    // --- 3. Compact White Storage Cabinet + Warm Wood Top + 2 Ceramic Planters at (-0.22, 6.45) ---
+    // --- 3. Compact White Storage Cabinet + Warm Wood Top + 2 Ceramic Planters at (+0.22, 6.45) ---
     const cabG = new THREE.Group();
-    cabG.position.set(-0.22, 0, 6.45);
+    cabG.position.set(0.22, 0, 6.45);
     balcGroup.add(cabG);
-    addAO(0.46, 0.96, -0.22, 6.45, aptGroup, 0.25);
+    addAO(0.46, 0.96, 0.22, 6.45, aptGroup, 0.25);
 
     const whiteCabMat = mat('#f2f1ed', 0.48, 0.05);
     const warmWoodTopMat = woodMat('#bd8c58', TEX.oak_warm, 0.52);
-    const cabW = 0.36; // depth along X: world X spans -0.40 .. -0.04
+    const cabW = 0.36; // depth along X: world X spans +0.04 .. +0.40
     const cabD = 0.86; // length along Z: world Z spans 6.02 .. 6.88
     const cabH = 0.74;
 
@@ -1134,11 +1134,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     });
     // White cabinet body
     addRBox(cabW, cabH, cabD, 0.012, 2, whiteCabMat, 0, 0.06 + cabH * 0.5, 0, cabG);
-    // Double doors facing West (-X) with subtle shadow reveal & slim matte-black bar handles
+    // Double doors facing East (+X) with subtle shadow reveal & slim matte-black bar handles
     [-0.21, 0.21].forEach((dz) => {
-      addRBox(0.018, cabH - 0.04, 0.405, 0.006, 2, whiteCabMat, -cabW * 0.5 - 0.006, 0.06 + cabH * 0.5, dz, cabG);
+      addRBox(0.018, cabH - 0.04, 0.405, 0.006, 2, whiteCabMat, cabW * 0.5 + 0.006, 0.06 + cabH * 0.5, dz, cabG);
       const handleZ = dz < 0 ? dz + 0.16 : dz - 0.16;
-      addCyl(0.0055, 0.0055, 0.12, 8, blackMetalMat, -cabW * 0.5 - 0.025, 0.52, handleZ, cabG);
+      addCyl(0.0055, 0.0055, 0.12, 8, blackMetalMat, cabW * 0.5 + 0.025, 0.52, handleZ, cabG);
     });
     // Warm wood overhanging countertop at Y = 0.816
     addRBox(cabW + 0.03, 0.032, cabD + 0.04, 0.008, 2, warmWoodTopMat, 0, 0.06 + cabH + 0.016, 0, cabG);
@@ -1270,22 +1270,22 @@ export function createLivingCoreModels(TEX, ctx, shared) {
       ], 0.006, blackMetalMat, bg, false, false, 4, 5);
     };
 
-    // Two parked bicycles neatly staggered near (-0.58, 5.95), clearing cabinet & bistro chairs
-    buildBicycle(-0.58, 5.84, 0.03, -0.06, '#274f5f', '#6b422a');
-    buildBicycle(-0.82, 6.06, Math.PI - 0.04, -0.05, '#2b2e34', '#222428');
+    // Two parked bicycles neatly staggered near (+0.58, 5.95) along West wall, clearing cabinet & bistro chairs
+    buildBicycle(0.58, 5.84, -0.03, 0.06, '#274f5f', '#6b422a');
+    buildBicycle(0.82, 6.06, Math.PI + 0.04, 0.05, '#2b2e34', '#222428');
 
-    // --- 5. Waving Israeli Flag on Angled Brushed-Aluminum Pole at (-4.25, 1.55, 6.95) ---
+    // --- 5. Waving Israeli Flag on Angled Brushed-Aluminum Pole at (+4.25, 1.55, 6.95) ---
     const flagGroup = new THREE.Group();
-    flagGroup.position.set(-4.25, 1.55, 6.95);
+    flagGroup.position.set(4.25, 1.55, 6.95);
     balcGroup.add(flagGroup);
 
     const aluMat = mat('#ced4dc', 0.26, 0.88);
     const clampMat = mat('#2a2d33', 0.42, 0.80);
 
-    // Pole runs diagonally upward & inward from railing corner clamp (-0.36, -0.50, +0.42)
-    // to finial tip (+0.24, +0.44, -0.26) in local coordinates around (-4.25, 1.55, 6.95)
-    const poleStart = new THREE.Vector3(-0.36, -0.50, 0.42);
-    const poleEnd = new THREE.Vector3(0.24, 0.44, -0.26);
+    // Pole runs diagonally upward & inward from East/North railing corner clamp (+0.36, -0.50, +0.42)
+    // to finial tip (-0.24, +0.44, -0.26) in local coordinates around (+4.25, 1.55, 6.95)
+    const poleStart = new THREE.Vector3(0.36, -0.50, 0.42);
+    const poleEnd = new THREE.Vector3(-0.24, 0.44, -0.26);
     const poleVec = new THREE.Vector3().subVectors(poleEnd, poleStart);
     const poleLen = poleVec.length();
     const poleMid = new THREE.Vector3().addVectors(poleStart, poleEnd).multiplyScalar(0.5);
@@ -1336,11 +1336,11 @@ export function createLivingCoreModels(TEX, ctx, shared) {
     flagMesh.castShadow = true;
     flagMesh.receiveShadow = true;
 
-    // Anchor hoist edge along the upper segment of the angled pole, flying inward/east into the breeze
+    // Anchor hoist edge along the upper segment of the angled pole, flying inward/west into the breeze
     const hoistCenter = new THREE.Vector3().lerpVectors(poleStart, poleEnd, 0.72);
     flagMesh.position.copy(hoistCenter);
     // Slight angle so the waving Israeli flag reads prominently from both the living room & balcony
-    flagMesh.rotation.set(-0.08, 0.52, -0.42);
+    flagMesh.rotation.set(0.08, Math.PI - 0.52, -0.42);
     flagGroup.add(flagMesh);
 
     // 2 small white tie-rings securing hoist edge to the brushed-aluminum pole

@@ -86,7 +86,7 @@ export function createKitchenModels(TEX, ctx, shared) {
 
   function buildDiningSet(style) {
     const g = new THREE.Group(), cg = new THREE.Group();
-    const tx = -3.85, tz = -0.70, tw = 0.92, tl = 1.65, th = 0.75;
+    const tx = 3.85, tz = -0.70, tw = 0.92, tl = 1.65, th = 0.75;
     const id = style?.id || 'minimalist';
     const lightCol = style?.lightColor || 0xffe2b0;
 
@@ -129,8 +129,8 @@ export function createKitchenModels(TEX, ctx, shared) {
 
     // 4 sculpted black Eiffel chairs (2 West, 2 East)
     [
-      [tx - 0.54, tz - 0.38, Math.PI / 2 + 0.05], [tx - 0.54, tz + 0.38, Math.PI / 2 - 0.06],
-      [tx + 0.56, tz - 0.38, -Math.PI / 2 - 0.05], [tx + 0.56, tz + 0.38, -Math.PI / 2 + 0.04],
+      [tx - 0.56, tz - 0.38, Math.PI / 2 + 0.05], [tx - 0.56, tz + 0.38, Math.PI / 2 - 0.04],
+      [tx + 0.54, tz - 0.38, -Math.PI / 2 - 0.05], [tx + 0.54, tz + 0.38, -Math.PI / 2 + 0.06],
     ].forEach(([cx, cz, ry]) => placeDiningChair(g, cx, cz, ry, style, seatMat, legMat, blackMat));
 
     // Wooden tray + yellow ceramic vase + green botanical plant centerpiece
@@ -141,13 +141,13 @@ export function createKitchenModels(TEX, ctx, shared) {
 
     const vasePts = [[0, 0], [0.046, 0], [0.068, 0.05], [0.072, 0.11], [0.048, 0.165], [0.028, 0.205], [0.036, 0.228], [0.030, 0.228], [0.023, 0.20]]
       .map(([vx, vy]) => new THREE.Vector2(vx, vy));
-    addMesh(new THREE.LatheGeometry(vasePts, 24), mkMat(0xe5b832, 0.22, 0.05), tx - 0.02, trayY + 0.008, tz - 0.05, g, true, true);
+    addMesh(new THREE.LatheGeometry(vasePts, 24), mkMat(0xe5b832, 0.22, 0.05), tx + 0.02, trayY + 0.008, tz - 0.05, g, true, true);
 
     const stemMat = mkMat(0x2f5a2c, 0.72, 0.02);
     const leafMat = mkMat(0x3f7a38, 0.62, 0.02, null, { side: THREE.DoubleSide });
     const leafGeo = new THREE.SphereGeometry(0.026, 8, 6);
     leafGeo.scale(1.6, 0.18, 0.75);
-    const vx = tx - 0.02, vy = trayY + 0.22, vz = tz - 0.05;
+    const vx = tx + 0.02, vy = trayY + 0.22, vz = tz - 0.05;
     for (let i = 0; i < 6; i++) {
       const ang = (i / 6) * Math.PI * 2 + 0.3, sp = 0.09 + (i % 2) * 0.045;
       const p1 = new THREE.Vector3(vx + Math.cos(ang) * sp * 0.55, vy + 0.09, vz + Math.sin(ang) * sp * 0.55);
@@ -158,7 +158,7 @@ export function createKitchenModels(TEX, ctx, shared) {
         addMesh(leafGeo, leafMat, pos.x, pos.y, pos.z, g, false, false).rotation.set(0.35 * (k % 2 ? 1 : -1), ang + k * 0.7, 0.25);
       }
     }
-    addCyl(0.032, 0.030, 0.065, 16, mkMat(0xebe6dd, 0.55, 0.04), tx + 0.04, trayY + 0.04, tz + 0.10, g, true, true);
+    addCyl(0.032, 0.030, 0.065, 16, mkMat(0xebe6dd, 0.55, 0.04), tx - 0.04, trayY + 0.04, tz + 0.10, g, true, true);
 
     // Overhead dining chandelier / geometric spider conduit light
     const bulbMat = mkMat(lightCol, 0.15, 0.0, null, { emissive: lightCol, emissiveIntensity: 2.0 });
@@ -176,18 +176,18 @@ export function createKitchenModels(TEX, ctx, shared) {
         addMesh(new THREE.SphereGeometry(0.044, 14, 12), milkMat, tip.x, tip.y, tip.z, cg, false, false);
       }
     } else {
-      const soffitY = H - 0.30, wx = -4.772, boxY = 1.48;
-      addRotCyl(0.062, 0.062, 0.032, 20, blackMat, -4.764, boxY, tz, 0, 0, Math.PI / 2, cg);
-      addRotCyl(0.052, 0.052, 0.035, 16, mkMat(0x282a30, 0.5, 0.4), -4.763, boxY, tz, 0, 0, Math.PI / 2, cg);
+      const soffitY = H - 0.30, wx = 4.72, boxY = 1.48;
+      addRotCyl(0.062, 0.062, 0.032, 20, blackMat, wx, boxY, tz, 0, 0, Math.PI / 2, cg);
+      addRotCyl(0.052, 0.052, 0.035, 16, mkMat(0x282a30, 0.5, 0.4), wx - 0.001, boxY, tz, 0, 0, Math.PI / 2, cg);
       [
-        { wz: tz - 0.52, px: tx - 0.22, pz: tz - 0.52, d: 0.44 }, { wz: tz - 0.32, px: tx + 0.22, pz: tz - 0.52, d: 0.40 },
-        { wz: tz - 0.12, px: tx - 0.22, pz: tz, d: 0.44 }, { wz: tz + 0.12, px: tx + 0.22, pz: tz, d: 0.40 },
-        { wz: tz + 0.32, px: tx + 0.22, pz: tz + 0.52, d: 0.40 }, { wz: tz + 0.52, px: tx - 0.22, pz: tz + 0.52, d: 0.44 },
+        { wz: tz - 0.52, px: tx + 0.22, pz: tz - 0.52, d: 0.44 }, { wz: tz - 0.32, px: tx - 0.22, pz: tz - 0.52, d: 0.40 },
+        { wz: tz - 0.12, px: tx + 0.22, pz: tz, d: 0.44 }, { wz: tz + 0.12, px: tx - 0.22, pz: tz, d: 0.40 },
+        { wz: tz + 0.32, px: tx - 0.22, pz: tz + 0.52, d: 0.40 }, { wz: tz + 0.52, px: tx + 0.22, pz: tz + 0.52, d: 0.44 },
       ].forEach(({ wz, px, pz, d }) => {
         const fanY = boxY + Math.abs(wz - tz) * 0.72 + 0.10;
         addPolyline([
           new THREE.Vector3(wx, boxY, tz), new THREE.Vector3(wx, fanY, wz),
-          new THREE.Vector3(wx, soffitY, wz), new THREE.Vector3(px - 0.18, soffitY, wz), new THREE.Vector3(px, soffitY, pz),
+          new THREE.Vector3(wx, soffitY, wz), new THREE.Vector3(px + 0.18, soffitY, wz), new THREE.Vector3(px, soffitY, pz),
         ], 0.007, blackMat, cg);
         addCyl(0.022, 0.022, 0.016, 12, blackMat, px, soffitY - 0.008, pz, cg, false, false);
         addCyl(0.0032, 0.0032, d, 8, blackMat, px, soffitY - d / 2, pz, cg, false, false);
@@ -217,8 +217,8 @@ export function createKitchenModels(TEX, ctx, shared) {
     const ovenGlassMat = mkMat(0x101114, 0.10, 0.35);
     const ledMat = mkMat(lightCol, 0.15, 0.0, null, { emissive: lightCol, emissiveIntensity: 2.2 });
 
-    // 1. CENTRAL LONGITUDINAL WATERFALL ISLAND (X = -1.95, Z = -2.15, 1.05m X x 2.35m Z)
-    const ix = -1.95, iz = -2.15, iw = 1.05, il = 2.35, ih = 0.90;
+    // 1. CENTRAL LONGITUDINAL WATERFALL ISLAND (X = +1.95, Z = -2.15, 1.05m X x 2.35m Z)
+    const ix = 1.95, iz = -2.15, iw = 1.05, il = 2.35, ih = 0.90;
     const islandWoodMat = id === 'minimalist'
       ? mkMat(0xd6d1c8, 0.68, 0.04, TEX.weathered_wood_island)
       : id === 'japandi' ? mkMat(style?.woodLight || 0xd6ba92, 0.56, 0.04, TEX.oak_light)
@@ -262,7 +262,7 @@ export function createKitchenModels(TEX, ctx, shared) {
       });
 
     // Geometric black wire fruit bowl + colorful 3D fruit
-    const bx = ix + 0.02, bz = iz + 0.56, by = ih;
+    const bx = ix - 0.02, bz = iz + 0.56, by = ih;
     addMesh(new THREE.TorusGeometry(0.085, 0.0035, 8, 20), blackMat, bx, by + 0.004, bz, g, false, false).rotation.x = Math.PI / 2;
     addMesh(new THREE.TorusGeometry(0.158, 0.004, 8, 20), blackMat, bx, by + 0.105, bz, g, false, false).rotation.x = Math.PI / 2;
     for (let i = 0; i < 10; i++) {
@@ -281,17 +281,17 @@ export function createKitchenModels(TEX, ctx, shared) {
     ].forEach(([fx, fy, fz, r, col, sx]) => addMesh(new THREE.SphereGeometry(r, 12, 10), mkMat(col, 0.34, 0.03), bx + fx, by + fy, bz + fz, g, true, false).scale.set(sx, 0.94, 1));
 
     // Espresso machine + 2 mugs
-    const ex = ix - 0.04, ez = iz - 0.62;
+    const ex = ix + 0.04, ez = iz - 0.62;
     addMesh(new RoundedBoxGeometry(0.24, 0.30, 0.26, 3, 0.014), blackMat, ex, ih + 0.15, ez, g, true, true);
-    addBox(0.02, 0.25, 0.22, steelMat, ex - 0.118, ih + 0.16, ez, g, false, false);
-    addBox(0.11, 0.028, 0.22, steelMat, ex - 0.15, ih + 0.014, ez, g, true, true);
-    addCyl(0.036, 0.032, 0.045, 14, chromeMat, ex - 0.155, ih + 0.22, ez, g, false, false);
-    addSeg(new THREE.Vector3(ex - 0.155, ih + 0.20, ez), new THREE.Vector3(ex - 0.255, ih + 0.195, ez + 0.035), 0.009, blackMat, g, false);
-    addCurveTube([new THREE.Vector3(ex - 0.12, ih + 0.21, ez - 0.07), new THREE.Vector3(ex - 0.17, ih + 0.15, ez - 0.09), new THREE.Vector3(ex - 0.16, ih + 0.09, ez - 0.10)], 0.004, chromeMat, g, 10, 6);
+    addBox(0.02, 0.25, 0.22, steelMat, ex + 0.118, ih + 0.16, ez, g, false, false);
+    addBox(0.11, 0.028, 0.22, steelMat, ex + 0.15, ih + 0.014, ez, g, true, true);
+    addCyl(0.036, 0.032, 0.045, 14, chromeMat, ex + 0.155, ih + 0.22, ez, g, false, false);
+    addSeg(new THREE.Vector3(ex + 0.155, ih + 0.20, ez), new THREE.Vector3(ex + 0.255, ih + 0.195, ez + 0.035), 0.009, blackMat, g, false);
+    addCurveTube([new THREE.Vector3(ex + 0.12, ih + 0.21, ez - 0.07), new THREE.Vector3(ex + 0.17, ih + 0.15, ez - 0.09), new THREE.Vector3(ex + 0.16, ih + 0.09, ez - 0.10)], 0.004, chromeMat, g, 10, 6);
     [0xf2efe9, 0x3b4248].forEach((mc, idx) => {
-      const mx = ex + 0.04 - idx * 0.09, mz = ez + 0.20 + idx * 0.07, mMat = mkMat(mc, 0.25, 0.04);
+      const mx = ex - 0.04 + idx * 0.09, mz = ez + 0.20 + idx * 0.07, mMat = mkMat(mc, 0.25, 0.04);
       addCyl(0.036, 0.033, 0.082, 16, mMat, mx, ih + 0.041, mz, g, true, true);
-      addMesh(new THREE.TorusGeometry(0.022, 0.005, 8, 12, Math.PI), mMat, mx + 0.034, ih + 0.045, mz, g, false, false).rotation.z = -Math.PI / 2;
+      addMesh(new THREE.TorusGeometry(0.022, 0.005, 8, 12, Math.PI), mMat, mx - 0.034, ih + 0.045, mz, g, false, false).rotation.z = Math.PI / 2;
       addCyl(0.030, 0.030, 0.004, 12, mkMat(0x2a1810, 0.18, 0.05), mx, ih + 0.074, mz, g, false, false);
     });
 
@@ -337,11 +337,11 @@ export function createKitchenModels(TEX, ctx, shared) {
     });
 
     const ty = H - 0.032;
-    addBox(0.034, 0.026, 2.20, blackMat, -3.35, ty, -2.62, cg, false, false);
-    addBox(2.25, 0.026, 0.034, blackMat, -2.24, ty, -3.70, cg, false, false);
+    addBox(0.034, 0.026, 2.20, blackMat, 3.35, ty, -2.62, cg, false, false);
+    addBox(2.25, 0.026, 0.034, blackMat, 2.24, ty, -3.70, cg, false, false);
     [
-      [-3.35, -1.70, -0.35, 0], [-3.35, -2.35, -0.40, 0], [-3.35, -3.00, -0.38, 0], [-3.35, -3.60, -0.25, -0.25],
-      [-2.75, -3.70, 0, -0.42], [-2.05, -3.70, 0, -0.42], [-1.35, -3.70, 0, -0.38],
+      [3.35, -1.70, 0.35, 0], [3.35, -2.35, 0.40, 0], [3.35, -3.00, 0.38, 0], [3.35, -3.60, 0.25, -0.25],
+      [2.75, -3.70, 0, -0.42], [2.05, -3.70, 0, -0.42], [1.35, -3.70, 0, -0.38],
     ].forEach(([sx, sz, txRot, tzRot]) => {
       const sp = new THREE.Group(), head = new THREE.Group();
       sp.position.set(sx, ty - 0.02, sz);
@@ -354,15 +354,25 @@ export function createKitchenModels(TEX, ctx, shared) {
       cg.add(sp);
     });
 
-    // 3. SOUTH BACK TALL CABINETRY WALL (Z = -4.28, X = -4.65..-0.35)
+    // 3. SOUTH BACK TALL CABINETRY WALL (Z = -4.28, X = +0.35..+4.65)
     const sz = -4.28, sDepth = 0.62, sFront = sz + sDepth / 2, tallH = H - 0.11;
-    addBox(4.42, 0.09, sDepth - 0.06, toeMat, -2.56, 0.045, sz - 0.02, g, false, true);
-    // East tall handleless cabinets (X = -1.20..-0.35)
-    addBox(0.85, tallH, sDepth, cabMat, -0.775, 0.09 + tallH / 2, sz, g, true, true);
-    [-1.20, -0.775, -0.355].forEach((sx) => addBox(0.005, tallH - 0.02, 0.008, seamMat, sx, 0.09 + tallH / 2, sFront + 0.001, g, false, false));
+    addBox(4.42, 0.09, sDepth - 0.06, toeMat, 2.56, 0.045, sz - 0.02, g, false, true);
+    // West tall handleless cabinets (X = +0.35..+1.14)
+    addBox(0.79, tallH, sDepth, cabMat, 0.745, 0.09 + tallH / 2, sz, g, true, true);
+    [0.355, 0.745, 1.14].forEach((sx) => addBox(0.005, tallH - 0.02, 0.008, seamMat, sx, 0.09 + tallH / 2, sFront + 0.001, g, false, false));
 
-    // Built-in black double oven & microwave stack at X = -1.52
-    const ox = -1.52;
+    // Side-by-side brushed stainless fridge on LEFT at X = +1.55 (X = +1.14..+1.96)
+    const fx = 1.55;
+    addBox(0.82, 2.04, sDepth + 0.02, steelMat, fx, 1.06, sz + 0.01, g, true, true);
+    addBox(0.82, H - 2.12, sDepth, cabMat, fx, 2.11 + (H - 2.12) / 2, sz, g, true, true);
+    addBox(0.010, 2.02, 0.014, seamMat, fx + 0.04, 1.06, sFront + 0.022, g, false, false);
+    addCyl(0.009, 0.009, 0.92, 10, chromeMat, fx + 0.085, 1.22, sFront + 0.052, g, false, false);
+    addCyl(0.009, 0.009, 0.92, 10, chromeMat, fx - 0.015, 1.22, sFront + 0.052, g, false, false);
+    addBox(0.18, 0.28, 0.022, ovenGlassMat, fx + 0.23, 1.32, sFront + 0.018, g, false, false);
+    addBox(0.09, 0.024, 0.006, mkMat(0x88ccff, 0.2, 0, null, { emissive: 0x55aaff, emissiveIntensity: 0.9 }), fx + 0.23, 1.41, sFront + 0.030, g, false, false);
+
+    // Built-in black double oven & microwave stack next to fridge at X = +2.28 (X = +1.96..+2.60) + filler panel
+    const ox = 2.28;
     addBox(0.64, tallH, sDepth, cabMat, ox, 0.09 + tallH / 2, sz, g, true, true);
     [{ y: 0.89, h: 0.56, handle: true }, { y: 1.49, h: 0.56, handle: true }, { y: 1.98, h: 0.36, handle: false }].forEach(({ y, h, handle }) => {
       addBox(0.60, h, 0.032, ovenGlassMat, ox, y, sFront + 0.008, g, true, false);
@@ -374,92 +384,82 @@ export function createKitchenModels(TEX, ctx, shared) {
         addBox(0.012, 0.012, 0.032, steelMat, ox + 0.20, y + h / 2 - 0.085, sFront + 0.032, g, false, false);
       }
     });
+    addBox(0.15, tallH, sDepth, cabMat, 2.675, 0.09 + tallH / 2, sz, g, true, true);
 
-    // Side-by-side brushed stainless fridge at X = -2.25 + filler panel
-    const fx = -2.25;
-    addBox(0.82, 2.04, sDepth + 0.02, steelMat, fx, 1.06, sz + 0.01, g, true, true);
-    addBox(0.82, H - 2.12, sDepth, cabMat, fx, 2.11 + (H - 2.12) / 2, sz, g, true, true);
-    addBox(0.010, 2.02, 0.014, seamMat, fx - 0.04, 1.06, sFront + 0.022, g, false, false);
-    addCyl(0.009, 0.009, 0.92, 10, chromeMat, fx - 0.085, 1.22, sFront + 0.052, g, false, false);
-    addCyl(0.009, 0.009, 0.92, 10, chromeMat, fx + 0.015, 1.22, sFront + 0.052, g, false, false);
-    addBox(0.18, 0.28, 0.022, ovenGlassMat, fx - 0.23, 1.32, sFront + 0.018, g, false, false);
-    addBox(0.09, 0.024, 0.006, mkMat(0x88ccff, 0.2, 0, null, { emissive: 0x55aaff, emissiveIntensity: 0.9 }), fx - 0.23, 1.41, sFront + 0.030, g, false, false);
-    addBox(0.09, tallH, sDepth, cabMat, -2.705, 0.09 + tallH / 2, sz, g, true, true);
-
-    // West Alcove (X = -4.60..-2.75, extended to -4.77 at L-corner) + warm-oak upper box (X = -3.95..-2.75, Y = 1.68)
-    addBox(2.02, 0.77, sDepth, cabMat, -3.76, 0.475, sz, g, true, true);
-    [-3.95, -3.35, -2.76].forEach((sx) => addBox(0.005, 0.76, 0.008, seamMat, sx, 0.475, sFront + 0.001, g, false, false));
-    addBox(2.02, 0.042, sDepth + 0.02, quartzMat, -3.76, 0.881, sz + 0.01, g, true, true);
-    addBox(2.02, 0.62, 0.016, quartzMat, -3.76, 1.21, -4.585, g, false, true);
+    // East Alcove (X = +2.75..+4.60, extended to +4.77 at L-corner) + warm-oak upper box (X = +2.75..+3.95, Y = 1.68)
+    addBox(2.02, 0.77, sDepth, cabMat, 3.76, 0.475, sz, g, true, true);
+    [2.76, 3.35, 3.95].forEach((sx) => addBox(0.005, 0.76, 0.008, seamMat, sx, 0.475, sFront + 0.001, g, false, false));
+    addBox(2.02, 0.042, sDepth + 0.02, quartzMat, 3.76, 0.881, sz + 0.01, g, true, true);
+    addBox(2.02, 0.62, 0.016, quartzMat, 3.76, 1.21, -4.585, g, false, true);
     const upperDepth = 0.36, upperZ = -4.41, topBandH = Math.max(0.35, H - 1.90);
-    addBox(1.85, topBandH, upperDepth, whiteCabMat, -3.675, 1.88 + topBandH / 2, upperZ, g, true, true);
-    addBox(0.65, 0.38, upperDepth, whiteCabMat, -4.275, 1.69, upperZ, g, true, true);
-    [-3.95, -3.35].forEach((sx) => addBox(0.005, topBandH - 0.02, 0.008, seamMat, sx, 1.88 + topBandH / 2, upperZ + upperDepth / 2 + 0.001, g, false, false));
-    addBox(1.20, 0.36, upperDepth + 0.01, oakWarmMat, -3.35, 1.68, upperZ + 0.005, g, true, true);
-    addBox(1.14, 0.30, 0.02, mkMat(0x9a7248, 0.65, 0.04, TEX.oak_warm), -3.35, 1.68, upperZ + upperDepth / 2 - 0.004, g, false, false);
-    addBox(1.18, 0.008, 0.012, ledMat, -3.35, 1.495, upperZ + 0.08, g, false, false);
+    addBox(1.85, topBandH, upperDepth, whiteCabMat, 3.675, 1.88 + topBandH / 2, upperZ, g, true, true);
+    addBox(0.65, 0.38, upperDepth, whiteCabMat, 4.275, 1.69, upperZ, g, true, true);
+    [3.35, 3.95].forEach((sx) => addBox(0.005, topBandH - 0.02, 0.008, seamMat, sx, 1.88 + topBandH / 2, upperZ + upperDepth / 2 + 0.001, g, false, false));
+    addBox(1.20, 0.36, upperDepth + 0.01, oakWarmMat, 3.35, 1.68, upperZ + 0.005, g, true, true);
+    addBox(1.14, 0.30, 0.02, mkMat(0x9a7248, 0.65, 0.04, TEX.oak_warm), 3.35, 1.68, upperZ + upperDepth / 2 - 0.004, g, false, false);
+    addBox(1.18, 0.008, 0.012, ledMat, 3.35, 1.495, upperZ + 0.08, g, false, false);
 
-    // 4. WEST L-COUNTERTOP (X = -4.45, Z = -4.25..-1.55)
-    const wx = -4.45, wDepth = 0.64, wFront = wx + wDepth / 2;
-    addBox(wDepth - 0.08, 0.09, 2.42, toeMat, wx - 0.03, 0.045, -2.76, g, false, true);
-    addBox(wDepth, 0.77, 2.42, cabMat, wx, 0.475, -2.76, g, true, true);
-    [-3.65, -3.00, -2.35, -1.70].forEach((cz) => addBox(0.008, 0.76, 0.005, seamMat, wFront + 0.001, 0.475, cz, g, false, false));
+    // 4. EAST L-COUNTERTOP (X = +4.45, Z = -4.25..-1.55) facing WEST (-X)
+    const eastX = 4.45, eastDepth = 0.64, eastFront = eastX - eastDepth / 2;
+    addBox(eastDepth - 0.08, 0.09, 2.42, toeMat, eastX + 0.03, 0.045, -2.76, g, false, true);
+    addBox(eastDepth, 0.77, 2.42, cabMat, eastX, 0.475, -2.76, g, true, true);
+    [-3.65, -3.00, -2.35, -1.70].forEach((cz) => addBox(0.008, 0.76, 0.005, seamMat, eastFront - 0.001, 0.475, cz, g, false, false));
 
     // Quartz top framing undermount stainless sink at Z = -2.35
     const sinkZ = -2.35, sinkW = 0.40, sinkL = 0.58;
-    addBox(wDepth + 0.02, 0.042, 1.32, quartzMat, wx + 0.01, 0.881, -3.30, g, true, true);
-    addBox(wDepth + 0.02, 0.042, 0.51, quartzMat, wx + 0.01, 0.881, -1.805, g, true, true);
-    addBox(0.14, 0.042, sinkL, quartzMat, -4.70, 0.881, sinkZ, g, true, true);
-    addBox(0.13, 0.042, sinkL, quartzMat, -4.175, 0.881, sinkZ, g, true, true);
+    addBox(eastDepth + 0.02, 0.042, 1.32, quartzMat, eastX - 0.01, 0.881, -3.30, g, true, true);
+    addBox(eastDepth + 0.02, 0.042, 0.51, quartzMat, eastX - 0.01, 0.881, -1.805, g, true, true);
+    addBox(0.14, 0.042, sinkL, quartzMat, 4.70, 0.881, sinkZ, g, true, true);
+    addBox(0.13, 0.042, sinkL, quartzMat, 4.175, 0.881, sinkZ, g, true, true);
 
     // Recessed undermount sink + gooseneck chrome faucet (TubeGeometry) + soap dispenser
-    addBox(sinkW, 0.014, sinkL, steelMat, -4.44, 0.70, sinkZ, g, false, true);
-    addBox(sinkW, 0.165, 0.012, steelMat, -4.44, 0.782, sinkZ - sinkL / 2, g, false, true);
-    addBox(sinkW, 0.165, 0.012, steelMat, -4.44, 0.782, sinkZ + sinkL / 2, g, false, true);
-    addBox(0.012, 0.165, sinkL, steelMat, -4.64, 0.782, sinkZ, g, false, true);
-    addBox(0.012, 0.165, sinkL, steelMat, -4.24, 0.782, sinkZ, g, false, true);
-    addCyl(0.042, 0.042, 0.006, 16, chromeMat, -4.44, 0.71, sinkZ, g, false, false);
-    addCyl(0.024, 0.028, 0.045, 16, chromeMat, -4.68, 0.922, sinkZ, g, true, false);
+    addBox(sinkW, 0.014, sinkL, steelMat, 4.44, 0.70, sinkZ, g, false, true);
+    addBox(sinkW, 0.165, 0.012, steelMat, 4.44, 0.782, sinkZ - sinkL / 2, g, false, true);
+    addBox(sinkW, 0.165, 0.012, steelMat, 4.44, 0.782, sinkZ + sinkL / 2, g, false, true);
+    addBox(0.012, 0.165, sinkL, steelMat, 4.64, 0.782, sinkZ, g, false, true);
+    addBox(0.012, 0.165, sinkL, steelMat, 4.24, 0.782, sinkZ, g, false, true);
+    addCyl(0.042, 0.042, 0.006, 16, chromeMat, 4.44, 0.71, sinkZ, g, false, false);
+    addCyl(0.024, 0.028, 0.045, 16, chromeMat, 4.68, 0.922, sinkZ, g, true, false);
     addCurveTube([
-      new THREE.Vector3(-4.68, 0.94, sinkZ), new THREE.Vector3(-4.68, 1.18, sinkZ),
-      new THREE.Vector3(-4.60, 1.26, sinkZ), new THREE.Vector3(-4.48, 1.22, sinkZ), new THREE.Vector3(-4.46, 1.11, sinkZ),
+      new THREE.Vector3(4.68, 0.94, sinkZ), new THREE.Vector3(4.68, 1.18, sinkZ),
+      new THREE.Vector3(4.60, 1.26, sinkZ), new THREE.Vector3(4.48, 1.22, sinkZ), new THREE.Vector3(4.46, 1.11, sinkZ),
     ], 0.011, chromeMat, g, 24, 10);
-    addCyl(0.014, 0.016, 0.032, 12, chromeMat, -4.46, 1.095, sinkZ, g, false, false);
-    addSeg(new THREE.Vector3(-4.68, 0.945, sinkZ + 0.022), new THREE.Vector3(-4.66, 0.985, sinkZ + 0.085), 0.0055, chromeMat, g, false);
-    addCyl(0.028, 0.030, 0.115, 14, blackMat, -4.68, 0.96, sinkZ + 0.34, g, true, false);
-    addCyl(0.007, 0.007, 0.04, 10, chromeMat, -4.68, 1.035, sinkZ + 0.34, g, false, false);
-    addSeg(new THREE.Vector3(-4.68, 1.052, sinkZ + 0.34), new THREE.Vector3(-4.635, 1.045, sinkZ + 0.34), 0.005, chromeMat, g, false);
+    addCyl(0.014, 0.016, 0.032, 12, chromeMat, 4.46, 1.095, sinkZ, g, false, false);
+    addSeg(new THREE.Vector3(4.68, 0.945, sinkZ + 0.022), new THREE.Vector3(4.66, 0.985, sinkZ + 0.085), 0.0055, chromeMat, g, false);
+    addCyl(0.028, 0.030, 0.115, 14, blackMat, 4.68, 0.96, sinkZ + 0.34, g, true, false);
+    addCyl(0.007, 0.007, 0.04, 10, chromeMat, 4.68, 1.035, sinkZ + 0.34, g, false, false);
+    addSeg(new THREE.Vector3(4.68, 1.052, sinkZ + 0.34), new THREE.Vector3(4.635, 1.045, sinkZ + 0.34), 0.005, chromeMat, g, false);
 
     // 5-burner gas cooktop + kettle + cutting board at Z = -3.55
     const hz = -3.55;
-    addBox(0.49, 0.014, 0.76, ovenGlassMat, -4.44, 0.909, hz, g, true, true);
+    addBox(0.49, 0.014, 0.76, ovenGlassMat, 4.44, 0.909, hz, g, true, true);
     [[0, 0, 0.056], [-0.12, -0.23, 0.040], [0.12, -0.23, 0.036], [-0.12, 0.23, 0.036], [0.12, 0.23, 0.044]].forEach(([dx, dz, br]) => {
-      addCyl(br, br * 1.06, 0.016, 16, blackMat, -4.44 + dx, 0.922, hz + dz, g, false, false);
-      addCyl(br * 0.75, br * 0.75, 0.008, 14, mkMat(0x52483c, 0.4, 0.65), -4.44 + dx, 0.931, hz + dz, g, false, false);
+      addCyl(br, br * 1.06, 0.016, 16, blackMat, 4.44 + dx, 0.922, hz + dz, g, false, false);
+      addCyl(br * 0.75, br * 0.75, 0.008, 14, mkMat(0x52483c, 0.4, 0.65), 4.44 + dx, 0.931, hz + dz, g, false, false);
     });
-    for (let k = -1; k <= 1; k++) addBox(0.44, 0.008, 0.010, blackMat, -4.44, 0.936, hz + k * 0.23, g, false, false);
-    for (let k = -1; k <= 1; k += 2) addBox(0.010, 0.008, 0.68, blackMat, -4.44 + k * 0.12, 0.936, hz, g, false, false);
-    for (let k = 0; k < 5; k++) addCyl(0.014, 0.016, 0.016, 12, steelMat, -4.225, 0.922, hz - 0.24 + k * 0.12, g, false, false);
+    for (let k = -1; k <= 1; k++) addBox(0.44, 0.008, 0.010, blackMat, 4.44, 0.936, hz + k * 0.23, g, false, false);
+    for (let k = -1; k <= 1; k += 2) addBox(0.010, 0.008, 0.68, blackMat, 4.44 + k * 0.12, 0.936, hz, g, false, false);
+    for (let k = 0; k < 5; k++) addCyl(0.014, 0.016, 0.016, 12, steelMat, 4.225, 0.922, hz - 0.24 + k * 0.12, g, false, false);
 
-    const kx = -4.55, kz = hz + 0.22;
+    const kx = 4.55, kz = hz + 0.22;
     addCyl(0.055, 0.088, 0.125, 18, blackMat, kx, 1.00, kz, g, true, false);
     addCyl(0.052, 0.055, 0.016, 16, steelMat, kx, 1.068, kz, g, false, false);
     addMesh(new THREE.SphereGeometry(0.014, 10, 8), oakWarmMat, kx, 1.084, kz, g, false, false);
-    addCurveTube([new THREE.Vector3(kx + 0.06, 0.97, kz), new THREE.Vector3(kx + 0.115, 1.04, kz), new THREE.Vector3(kx + 0.13, 1.08, kz)], 0.010, blackMat, g, 10, 8);
+    addCurveTube([new THREE.Vector3(kx - 0.06, 0.97, kz), new THREE.Vector3(kx - 0.115, 1.04, kz), new THREE.Vector3(kx - 0.13, 1.08, kz)], 0.010, blackMat, g, 10, 8);
     addMesh(new THREE.TorusGeometry(0.072, 0.009, 8, 18, Math.PI), blackMat, kx, 1.06, kz, g, false, false);
 
-    addMesh(new RoundedBoxGeometry(0.28, 0.022, 0.38, 3, 0.006), oakWarmMat, -4.42, 0.913, -2.92, g, true, true);
+    addMesh(new RoundedBoxGeometry(0.28, 0.022, 0.38, 3, 0.006), oakWarmMat, 4.42, 0.913, -2.92, g, true, true);
     const knife = new THREE.Group();
-    knife.position.set(-4.41, 0.928, -2.90);
-    knife.rotation.y = 0.42;
+    knife.position.set(4.41, 0.928, -2.90);
+    knife.rotation.y = -0.42;
     addBox(0.032, 0.003, 0.18, chromeMat, 0, 0, -0.04, knife, false, false);
     addBox(0.020, 0.014, 0.11, mkMat(0x2d2018, 0.55, 0.05), 0, 0.003, 0.10, knife, false, false);
     g.add(knife);
 
-    // Transparent black-ring skeleton wall clock (TEX.clock_face) at (-4.77, 1.92, -3.55)
+    // Transparent black-ring skeleton wall clock (TEX.clock_face) at (+4.72, 1.92, -3.55) facing -X
     const clk = new THREE.Group();
-    clk.position.set(-4.77, 1.92, -3.55);
-    clk.rotation.y = Math.PI / 2;
+    clk.position.set(4.72, 1.92, -3.55);
+    clk.rotation.y = -Math.PI / 2;
     addMesh(new THREE.TorusGeometry(0.22, 0.010, 10, 36), blackMat, 0, 0, 0, clk, true, false);
     addMesh(new THREE.TorusGeometry(0.165, 0.005, 8, 32), blackMat, 0, 0, 0, clk, false, false);
     if (TEX.clock_face) {

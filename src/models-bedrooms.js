@@ -177,7 +177,7 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     return cachedBowTex;
   }
 
-  // 1. MASTER SUITE | X: [4.0, 8.4], Z: [4.4, 8.0]
+  // 1. MASTER SUITE | X: [-8.4, -4.0], Z: [4.4, 8.0]
   function buildMasterSuite(style = {}) {
     const isMin = style.id === 'minimalist';
     const fab = TEX.fabric_weave ? { bumpMap: TEX.fabric_weave, bumpScale: 0.008 } : {};
@@ -187,9 +187,9 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     const pillowAccentMat = mat(isMin ? 0x2d3f5c : (style.cushion || 0x4b5c72), 0.88, 0, fab);
     const blackMetal = mat(style.metal || 0x1c1d20, style.metalRough ?? 0.35, style.metalness ?? 0.75);
 
-    // Bed at (6.55, 6.85) against North (+Z=8.0) window wall, facing South (-Z)
+    // Bed at (-6.55, 6.85) against North (+Z=8.0) window wall, facing South (-Z)
     const bed = new THREE.Group();
-    bed.position.set(6.55, 0, 6.85);
+    bed.position.set(-6.55, 0, 6.85);
     ao(bed, 2.08, 2.24, 0, 0);
     for (const [lx, lz, rx, rz] of [[-0.84, 0.9, -0.14, 0.14], [0.84, 0.9, -0.14, -0.14], [-0.84, -0.9, 0.14, 0.14], [0.84, -0.9, 0.14, -0.14]])
       cyl(bed, 0.018, 0.012, 0.19, 10, blackMetal, lx, 0.095, lz, rx, 0, rz);
@@ -210,35 +210,35 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     }
     aptGroup.add(bed);
 
-    // Corner L-shaped floor-to-ceiling sheer white pleated curtains (North + East)
-    buildSheerCurtain(aptGroup, 3.80, H, 6.40, 7.90, 0);
-    buildSheerCurtain(aptGroup, 2.50, H, 8.30, 6.65, Math.PI / 2);
+    // Corner L-shaped floor-to-ceiling sheer white pleated curtains (North + West)
+    buildSheerCurtain(aptGroup, 3.80, H, -6.40, 7.90, 0);
+    buildSheerCurtain(aptGroup, 2.50, H, -8.30, 6.65, Math.PI / 2);
 
-    // Floor-to-ceiling glossy white sliding wardrobe along West wall (X=4.34, Z=4.8..7.8)
+    // Floor-to-ceiling glossy white sliding wardrobe along East wall (X=-4.34, Z=4.8..7.8) facing West (-X)
     const ward = new THREE.Group();
-    ward.position.set(4.34, 0, 6.30);
+    ward.position.set(-4.34, 0, 6.30);
     const glossWhite = mat(isMin ? 0xfbfbfb : (style.cabinet || 0xf8f8f6), 0.14, 0.04);
     const seamMat = mat(0x8c9096, 0.5, 0.2), doorH = H - 0.07;
-    ao(ward, 0.72, 3.06, 0.06, 0);
-    box(ward, 0.62, 0.04, 2.98, mat(0xdcdede, 0.5), -0.02, 0.02, 0);
-    box(ward, 0.60, H - 0.06, 2.98, mat(0xf0f0ee, 0.35), -0.03, H / 2, 0);
+    ao(ward, 0.72, 3.06, -0.06, 0);
+    box(ward, 0.62, 0.04, 2.98, mat(0xdcdede, 0.5), 0.02, 0.02, 0);
+    box(ward, 0.60, H - 0.06, 2.98, mat(0xf0f0ee, 0.35), 0.03, H / 2, 0);
     for (let i = 0; i < 3; i++) {
-      const dz = -0.99 + i * 0.99, dx = 0.28 + (i === 1 ? 0.024 : 0);
+      const dz = -0.99 + i * 0.99, dx = -0.28 - (i === 1 ? 0.024 : 0);
       box(ward, 0.028, doorH, 1.00, glossWhite, dx, doorH / 2 + 0.04, dz);
-      box(ward, 0.008, doorH - 0.08, 0.016, chromeMat, dx + 0.015, doorH / 2 + 0.04, dz + (i === 2 ? -0.485 : 0.485));
+      box(ward, 0.008, doorH - 0.08, 0.016, chromeMat, dx - 0.015, doorH / 2 + 0.04, dz + (i === 2 ? -0.485 : 0.485));
       for (const sy of [0.68, 1.36, 2.04])
-        if (sy < doorH) box(ward, 0.006, 0.008, 0.99, seamMat, dx + 0.014, sy, dz, 0, 0, 0, false, false);
+        if (sy < doorH) box(ward, 0.006, 0.008, 0.99, seamMat, dx - 0.014, sy, dz, 0, 0, 0, false, false);
     }
     aptGroup.add(ward);
 
-    // Vivid red poppy framed painting on East wall (8.34, 1.62, 5.05) facing West
+    // Vivid red poppy framed painting on West wall (-8.32, 1.62, 5.05) facing East (+X)
     const artTex = isMin ? TEX.art_poppy : (TEX[style.artType] || TEX.art_poppy);
-    buildGalleryFrame(aptGroup, 0.66, 0.92, artTex, 0x1a1a1c, 8.34, 1.62, 5.05, -Math.PI / 2);
+    buildGalleryFrame(aptGroup, 0.66, 0.92, artTex, 0x1a1a1c, -8.32, 1.62, 5.05, Math.PI / 2);
 
-    // White 3-blade ceiling fan + black track rail with 4 spotlights
-    buildCeilingFan(ceilingGroup, 6.3, H - 0.22, 6.3, 0.56, false, style.lightColor || 0xfff1d6);
+    // White 3-blade ceiling fan + black track rail with 4 spotlights parallel to East wardrobe wall
+    buildCeilingFan(ceilingGroup, -6.3, H - 0.22, 6.3, 0.56, false, style.lightColor || 0xfff1d6);
     const track = new THREE.Group();
-    track.position.set(4.95, H - 0.04, 6.30);
+    track.position.set(-4.95, H - 0.04, 6.30);
     box(track, 0.036, 0.026, 2.62, blackMetal, 0, 0.01, 0, 0, 0, 0, false, false);
     const lensMat = mat(0xffffff, 0.2, 0, { emissive: style.lightColor || 0xfff1d6, emissiveIntensity: 1.5 });
     for (let i = 0; i < 4; i++) {
@@ -248,7 +248,7 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
       cyl(spot, 0.006, 0.006, 0.045, 8, blackMetal, 0, -0.03, 0, 0, 0, 0, false, false);
       const head = new THREE.Group();
       head.position.set(0, -0.065, 0);
-      head.rotation.z = i % 2 === 0 ? -0.45 : 0.35;
+      head.rotation.z = i % 2 === 0 ? 0.45 : -0.35;
       cyl(head, 0.028, 0.031, 0.095, 14, blackMetal, 0, 0, 0, 0, 0, 0, false, false);
       cyl(head, 0.024, 0.024, 0.006, 14, lensMat, 0, -0.047, 0, 0, 0, 0, false, false);
       spot.add(head);
@@ -257,16 +257,16 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     ceilingGroup.add(track);
   }
 
-  // 2. MASTER ENSUITE | X: [1.4, 4.0], Z: [4.4, 7.2]
+  // 2. MASTER ENSUITE | X: [-4.0, -1.4], Z: [4.4, 7.2]
   function buildMasterEnsuite(style = {}) {
     const porcelain = mat(0xfcfcfc, 0.08, 0.04);
     const tileMat = mat(style.bathTile || 0xe7e4de, 0.38, 0.04);
     const marbleMat = mat(0xf5f4f0, 0.16, 0.05, TEX.marble_veined ? { map: TEX.marble_veined } : {});
     const vanityMat = mat(style.vanity || style.woodLight || 0xd6cab8, 0.42, 0.04, TEX.oak_light ? { map: TEX.oak_light } : {});
 
-    // Floating vanity on South wall (2.65, 4.72) facing North (+Z)
+    // Floating vanity on South wall (-2.65, 4.72) facing North (+Z)
     const van = new THREE.Group();
-    van.position.set(2.65, 0, 4.72);
+    van.position.set(-2.65, 0, 4.72);
     ao(van, 1.24, 0.56, 0, 0.02);
     rbox(van, 1.18, 0.44, 0.50, 0.01, 2, vanityMat, 0, 0.58, 0);
     for (const dy of [0.47, 0.69]) {
@@ -279,76 +279,76 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     cyl(van, 0.022, 0.022, 0.01, 14, chromeMat, 0, 0.964, 0.03);
     cyl(van, 0.022, 0.026, 0.04, 14, chromeMat, 0, 0.855, -0.17);
     tube(van, [[0, 0.87, -0.17], [0, 1.07, -0.17], [0, 1.11, -0.09], [0, 1.05, -0.01]], 0.011, 18, chromeMat);
-    cyl(van, 0.006, 0.006, 0.065, 8, chromeMat, 0.038, 0.90, -0.165, 0, 0, -1.2);
-    cyl(van, 0.036, 0.038, 0.115, 16, mat(0x7c4f2b, 0.22, 0.05), 0.42, 0.892, -0.08);
-    cyl(van, 0.012, 0.014, 0.035, 10, chromeMat, 0.42, 0.966, -0.08);
-    box(van, 0.045, 0.008, 0.012, chromeMat, 0.405, 0.978, -0.08);
-    rbox(van, 0.20, 0.036, 0.28, 0.012, 2, mat(0xf2f0eb, 0.92), -0.44, 0.854, 0.02);
+    cyl(van, 0.006, 0.006, 0.065, 8, chromeMat, -0.038, 0.90, -0.165, 0, 0, 1.2);
+    cyl(van, 0.036, 0.038, 0.115, 16, mat(0x7c4f2b, 0.22, 0.05), -0.42, 0.892, -0.08);
+    cyl(van, 0.012, 0.014, 0.035, 10, chromeMat, -0.42, 0.966, -0.08);
+    box(van, 0.045, 0.008, 0.012, chromeMat, -0.405, 0.978, -0.08);
+    rbox(van, 0.20, 0.036, 0.28, 0.012, 2, mat(0xf2f0eb, 0.92), 0.44, 0.854, 0.02);
     aptGroup.add(van);
 
-    // Backlit LED frameless mirror on South wall (2.65, 1.48, 4.48)
-    box(aptGroup, 1.12, 0.78, 0.014, mat(0xffffff, 0.2, 0, { emissive: style.lightColor || 0xfff4e0, emissiveIntensity: 1.7 }), 2.65, 1.48, 4.462, 0, 0, 0, false, false);
-    box(aptGroup, 1.06, 0.72, 0.008, mirrorMat, 2.65, 1.48, 4.484, 0, 0, 0, false, true);
+    // Backlit LED frameless mirror on South wall (-2.65, 1.48, 4.48)
+    box(aptGroup, 1.12, 0.78, 0.012, mat(0xffffff, 0.2, 0, { emissive: style.lightColor || 0xfff4e0, emissiveIntensity: 1.7 }), -2.65, 1.48, 4.475, 0, 0, 0, false, false);
+    box(aptGroup, 1.06, 0.72, 0.008, mirrorMat, -2.65, 1.48, 4.484, 0, 0, 0, false, true);
 
-    // Frameless glass corner walk-in rain shower at (2.05, 6.55)
+    // Frameless glass corner walk-in rain shower at (-2.05, 6.55)
     const sh = new THREE.Group();
-    sh.position.set(2.05, 0, 6.55);
+    sh.position.set(-2.05, 0, 6.55);
     box(sh, 1.22, 0.022, 1.22, tileMat, 0, 0.011, 0, 0, 0, 0, false, true);
-    box(sh, 0.06, 0.008, 0.76, chromeMat, -0.48, 0.024, 0, 0, 0, 0, false, false);
+    box(sh, 0.06, 0.008, 0.76, chromeMat, 0.48, 0.024, 0, 0, 0, 0, false, false);
     box(sh, 1.24, 0.075, 0.08, tileMat, 0, 0.038, -0.60);
     box(sh, 1.24, 0.016, 0.086, marbleMat, 0, 0.082, -0.60);
-    box(sh, 0.08, 0.075, 1.24, tileMat, 0.60, 0.038, 0);
-    box(sh, 0.086, 0.016, 1.24, marbleMat, 0.60, 0.082, 0);
+    box(sh, 0.08, 0.075, 1.24, tileMat, -0.60, 0.038, 0);
+    box(sh, 0.086, 0.016, 1.24, marbleMat, -0.60, 0.082, 0);
     const gH = 2.08, gY = 0.09 + gH / 2;
-    box(sh, 0.64, gH, 0.012, glassMat, -0.29, gY, -0.60, 0, 0, 0, false, false);
-    box(sh, 0.54, gH, 0.012, glassMat, 0.31, gY, -0.60, 0, 0, 0, false, false);
-    box(sh, 0.012, gH, 1.20, glassMat, 0.60, gY, 0, 0, 0, 0, false, false);
+    box(sh, 0.64, gH, 0.012, glassMat, 0.29, gY, -0.60, 0, 0, 0, false, false);
+    box(sh, 0.54, gH, 0.012, glassMat, -0.31, gY, -0.60, 0, 0, 0, false, false);
+    box(sh, 0.012, gH, 1.20, glassMat, -0.60, gY, 0, 0, 0, 0, false, false);
     for (const hy of [0.42, 1.78]) {
-      box(sh, 0.045, 0.07, 0.026, chromeMat, 0.035, hy, -0.60);
-      box(sh, 0.032, 0.05, 0.032, chromeMat, 0.60, hy, -0.60);
+      box(sh, 0.045, 0.07, 0.026, chromeMat, -0.035, hy, -0.60);
+      box(sh, 0.032, 0.05, 0.032, chromeMat, -0.60, hy, -0.60);
     }
-    cyl(sh, 0.009, 0.009, 0.34, 10, chromeMat, 0.49, 1.06, -0.64);
-    cyl(sh, 0.009, 0.009, 0.34, 10, chromeMat, 0.49, 1.06, -0.56);
+    cyl(sh, 0.009, 0.009, 0.34, 10, chromeMat, -0.49, 1.06, -0.64);
+    cyl(sh, 0.009, 0.009, 0.34, 10, chromeMat, -0.49, 1.06, -0.56);
     cyl(sh, 0.008, 0.008, 1.22, 10, chromeMat, 0, 2.13, 0, 0, 0, Math.PI / 2);
-    // Rainfall shower head, mixer & handheld wand on West wall
-    rbox(sh, 0.022, 0.19, 0.12, 0.008, 2, chromeMat, -0.60, 1.12, 0);
-    cyl(sh, 0.022, 0.022, 0.045, 14, chromeMat, -0.57, 1.16, 0, 0, 0, Math.PI / 2);
-    cyl(sh, 0.018, 0.018, 0.04, 14, chromeMat, -0.57, 1.07, 0, 0, 0, Math.PI / 2);
-    tube(sh, [[-0.58, 1.20, 0], [-0.58, 2.26, 0], [-0.46, 2.34, 0], [-0.24, 2.32, 0], [-0.24, 2.26, 0]], 0.011, 20, chromeMat);
-    cyl(sh, 0.135, 0.135, 0.014, 24, chromeMat, -0.24, 2.25, 0);
-    cyl(sh, 0.125, 0.125, 0.004, 24, mat(0x55595e, 0.4, 0.5), -0.24, 2.242, 0);
-    cyl(sh, 0.012, 0.009, 0.22, 12, chromeMat, -0.54, 1.40, 0.16, 0, 0, -0.22);
-    tube(sh, [[-0.57, 1.06, 0.04], [-0.55, 0.80, 0.12], [-0.53, 1.02, 0.18], [-0.53, 1.30, 0.16]], 0.007, 16, chromeMat);
+    // Rainfall shower head, mixer & handheld wand on East wall
+    rbox(sh, 0.022, 0.19, 0.12, 0.008, 2, chromeMat, 0.60, 1.12, 0);
+    cyl(sh, 0.022, 0.022, 0.045, 14, chromeMat, 0.57, 1.16, 0, 0, 0, Math.PI / 2);
+    cyl(sh, 0.018, 0.018, 0.04, 14, chromeMat, 0.57, 1.07, 0, 0, 0, Math.PI / 2);
+    tube(sh, [[0.58, 1.20, 0], [0.58, 2.26, 0], [0.46, 2.34, 0], [0.24, 2.32, 0], [0.24, 2.26, 0]], 0.011, 20, chromeMat);
+    cyl(sh, 0.135, 0.135, 0.014, 24, chromeMat, 0.24, 2.25, 0);
+    cyl(sh, 0.125, 0.125, 0.004, 24, mat(0x55595e, 0.4, 0.5), 0.24, 2.242, 0);
+    cyl(sh, 0.012, 0.009, 0.22, 12, chromeMat, 0.54, 1.40, 0.16, 0, 0, 0.22);
+    tube(sh, [[0.57, 1.06, 0.04], [0.55, 0.80, 0.12], [0.53, 1.02, 0.18], [0.53, 1.30, 0.16]], 0.007, 16, chromeMat);
     // Recessed tiled niche on North wall with shampoo bottles
     box(sh, 0.52, 0.34, 0.06, mat(0xc9c5bc, 0.45), 0, 1.36, 0.60);
     box(sh, 0.48, 0.30, 0.04, mat(0xb5b0a6, 0.5), 0, 1.36, 0.585);
     box(sh, 0.52, 0.022, 0.095, marbleMat, 0, 1.20, 0.575);
-    for (const [bx, bh, col] of [[-0.14, 0.18, 0x6b4423], [0, 0.16, 0x2c3035], [0.14, 0.14, 0xd8dfd8]]) {
+    for (const [bx, bh, col] of [[0.14, 0.18, 0x6b4423], [0, 0.16, 0x2c3035], [-0.14, 0.14, 0xd8dfd8]]) {
       cyl(sh, 0.028, 0.029, bh, 12, mat(col, 0.3, 0.05), bx, 1.21 + bh / 2, 0.57);
       cyl(sh, 0.008, 0.009, 0.026, 8, mat(0x222222, 0.4), bx, 1.222 + bh, 0.57);
     }
     aptGroup.add(sh);
 
-    // Wall-hung porcelain toilet at (3.35, 6.65) with chrome flush plate & TP roll
+    // Wall-hung porcelain toilet at (-3.35, 6.65) with chrome flush plate & TP roll
     const wc = new THREE.Group();
-    wc.position.set(3.35, 0, 6.65);
+    wc.position.set(-3.35, 0, 6.65);
     ao(wc, 0.46, 0.60, 0, 0.02);
-    box(wc, 0.78, 1.16, 0.18, tileMat, 0.05, 0.58, 0.44);
-    box(wc, 0.80, 0.024, 0.20, marbleMat, 0.05, 1.17, 0.44);
+    box(wc, 0.78, 1.16, 0.18, tileMat, -0.05, 0.58, 0.44);
+    box(wc, 0.80, 0.024, 0.20, marbleMat, -0.05, 1.17, 0.44);
     rbox(wc, 0.22, 0.14, 0.012, 0.004, 2, chromeMat, 0, 1.00, 0.348);
-    box(wc, 0.075, 0.075, 0.008, mat(0xc4c9ce, 0.12, 0.9), -0.045, 1.00, 0.342);
-    box(wc, 0.055, 0.075, 0.008, mat(0xc4c9ce, 0.12, 0.9), 0.048, 1.00, 0.342);
+    box(wc, 0.075, 0.075, 0.008, mat(0xc4c9ce, 0.12, 0.9), 0.045, 1.00, 0.342);
+    box(wc, 0.055, 0.075, 0.008, mat(0xc4c9ce, 0.12, 0.9), -0.048, 1.00, 0.342);
     rbox(wc, 0.36, 0.28, 0.30, 0.08, 3, porcelain, 0, 0.27, 0.19);
     cyl(wc, 0.18, 0.135, 0.28, 24, porcelain, 0, 0.27, -0.03).scale.set(1, 1, 1.32);
     cyl(wc, 0.182, 0.182, 0.038, 24, porcelain, 0, 0.425, 0.01).scale.set(0.98, 1, 1.34);
     rbox(wc, 0.35, 0.036, 0.22, 0.016, 2, porcelain, 0, 0.425, 0.22);
-    box(wc, 0.035, 0.035, 0.02, chromeMat, 0.36, 0.66, 0.345);
-    cyl(wc, 0.006, 0.006, 0.13, 8, chromeMat, 0.36, 0.66, 0.29, Math.PI / 2, 0, 0);
-    cyl(wc, 0.054, 0.054, 0.105, 18, mat(0xf7f6f2, 0.9), 0.32, 0.66, 0.26, 0, 0, Math.PI / 2);
+    box(wc, 0.035, 0.035, 0.02, chromeMat, -0.36, 0.66, 0.345);
+    cyl(wc, 0.006, 0.006, 0.13, 8, chromeMat, -0.36, 0.66, 0.29, Math.PI / 2, 0, 0);
+    cyl(wc, 0.054, 0.054, 0.105, 18, mat(0xf7f6f2, 0.9), -0.32, 0.66, 0.26, 0, 0, Math.PI / 2);
     aptGroup.add(wc);
   }
 
-  // 3. KIDS BEDROOM | X: [4.8, 8.4], Z: [1.0, 4.4]
+  // 3. KIDS BEDROOM | X: [-8.4, -4.8], Z: [1.0, 4.4]
   function buildKidsBedroom(style = {}) {
     const whiteWood = mat(0xfaf9f6, 0.42, 0.02);
     const oakMat = mat(style.woodLight || 0xd6b588, 0.55, 0.02, TEX.oak_light ? { map: TEX.oak_light } : {});
@@ -365,14 +365,14 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
       box(rail, w, 0.026, 0.022, trimMat, 0, 0, 0.008, 0, 0, 0, false, true);
       aptGroup.add(rail);
     };
-    addAnimalWall(3.50, 1.44, 6.60, 0.72, 4.33, Math.PI);
-    addAnimalWall(3.50, 1.44, 6.60, 0.72, 1.07, 0);
-    addAnimalWall(3.24, 0.98, 8.33, 0.49, 2.70, -Math.PI / 2);
+    addAnimalWall(3.50, 1.44, -6.60, 0.72, 4.33, Math.PI);
+    addAnimalWall(3.50, 1.44, -6.60, 0.72, 1.07, 0);
+    addAnimalWall(3.24, 0.98, -8.33, 0.49, 2.70, Math.PI / 2);
 
-    // East Roman-blind window dressing
+    // West Roman-blind window dressing
     const blind = new THREE.Group();
-    blind.position.set(8.31, 2.18, 2.70);
-    blind.rotation.y = -Math.PI / 2;
+    blind.position.set(-8.31, 2.18, 2.70);
+    blind.rotation.y = Math.PI / 2;
     for (let i = 0; i < 4; i++)
       rbox(blind, 1.46, 0.14, 0.026, 0.008, 2, mat(0xe6e7e9, 0.88), 0, 0.24 - i * 0.125, i * 0.004, 0, 0, 0, false, true);
     box(blind, 1.50, 0.032, 0.04, trimMat, 0, 0.33, 0.01, 0, 0, 0, false, false);
@@ -382,7 +382,7 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
       ao(g, 2.04, 1.08, 0, 0);
-      for (const [px, ph] of [[-0.95, 0.98], [0.95, 0.74]]) {
+      for (const [px, ph] of [[0.95, 0.98], [-0.95, 0.74]]) {
         for (const pz of [-0.46, 0.46]) {
           rbox(g, 0.06, ph, 0.06, 0.01, 2, whiteWood, px, ph / 2, pz);
           sph(g, 0.032, whiteWood, px, ph + 0.016, pz, 1, 0.85, 1, 10, 8);
@@ -397,15 +397,15 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
         for (const kx of [-0.52, 0.52]) sph(g, 0.02, oakMat, kx, 0.13, -0.48, 1, 1, 0.8, 10, 8);
       }
       if (o.safetyRail) {
-        rbox(g, 1.12, 0.036, 0.032, 0.008, 2, whiteWood, -0.14, 0.66, -0.46);
-        for (let i = 0; i < 6; i++) box(g, 0.024, 0.30, 0.022, whiteWood, -0.64 + i * 0.20, 0.50, -0.46);
+        rbox(g, 1.12, 0.036, 0.032, 0.008, 2, whiteWood, 0.14, 0.66, -0.46);
+        for (let i = 0; i < 6; i++) box(g, 0.024, 0.30, 0.022, whiteWood, 0.64 - i * 0.20, 0.50, -0.46);
       }
       rbox(g, 1.84, 0.18, 0.88, 0.035, 3, mat(0xfbfaf7, 0.85), 0, 0.44, 0);
-      rbox(g, 1.40, 0.10, 0.92, 0.035, 3, mat(o.duvet, 0.88, 0, fab), 0.22, 0.51, 0);
-      rbox(g, 0.16, 0.055, 0.91, 0.02, 2, mat(o.cuff, 0.88), -0.45, 0.555, 0);
-      rbox(g, 0.34, 0.025, 0.93, 0.01, 2, mat(o.stripe, 0.9), 0.34, 0.562, 0);
-      rbox(g, 0.36, 0.13, 0.56, 0.055, 3, mat(o.p1, 0.88), -0.71, 0.58, 0, 0, 0, -0.35);
-      rbox(g, 0.28, 0.11, 0.38, 0.05, 3, mat(o.p2, 0.88), -0.54, 0.57, 0.12, 0, 0.12, -0.28);
+      rbox(g, 1.40, 0.10, 0.92, 0.035, 3, mat(o.duvet, 0.88, 0, fab), -0.22, 0.51, 0);
+      rbox(g, 0.16, 0.055, 0.91, 0.02, 2, mat(o.cuff, 0.88), 0.45, 0.555, 0);
+      rbox(g, 0.34, 0.025, 0.93, 0.01, 2, mat(o.stripe, 0.9), -0.34, 0.562, 0);
+      rbox(g, 0.36, 0.13, 0.56, 0.055, 3, mat(o.p1, 0.88), 0.71, 0.58, 0, 0, 0, 0.35);
+      rbox(g, 0.28, 0.11, 0.38, 0.05, 3, mat(o.p2, 0.88), 0.54, 0.57, 0.12, 0, -0.12, 0.28);
       if (o.starPillow) {
         const star = new THREE.Shape();
         for (let i = 0; i < 10; i++) {
@@ -414,18 +414,18 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
         }
         star.closePath();
         const sGeom = new THREE.ExtrudeGeometry(star, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3 });
-        addMesh(g, sGeom, mat(0xf7df8b, 0.9), -0.52, 0.64, -0.14, 0.15, 1.15, -0.15);
+        addMesh(g, sGeom, mat(0xf7df8b, 0.9), 0.52, 0.64, -0.14, 0.15, -1.15, 0.15);
       }
       aptGroup.add(g);
     }
 
-    buildTwinBed(6.75, 3.82, { trundle: true, safetyRail: true, duvet: 0x7cb8d4, cuff: 0xf7e38c, stripe: 0xf29f8f, p1: 0xfaf9f5, p2: 0x9ad4b8 });
-    buildTwinBed(6.75, 1.58, { starPillow: true, duvet: 0xf2b5c8, cuff: 0xfefefe, stripe: 0xf7d6e0, p1: 0xfdfbfc, p2: 0xe89eb5 });
+    buildTwinBed(-6.75, 3.82, { trundle: true, safetyRail: true, duvet: 0x7cb8d4, cuff: 0xf7e38c, stripe: 0xf29f8f, p1: 0xfaf9f5, p2: 0x9ad4b8 });
+    buildTwinBed(-6.75, 1.58, { starPillow: true, duvet: 0xf2b5c8, cuff: 0xfefefe, stripe: 0xf7d6e0, p1: 0xfdfbfc, p2: 0xe89eb5 });
 
-    // GIANT PLUSH BROWN TEDDY BEAR at (7.85, 2.70) facing West (-X)
+    // GIANT PLUSH BROWN TEDDY BEAR at (-7.85, 2.70) facing East (+X)
     const bear = new THREE.Group();
-    bear.position.set(7.85, 0, 2.70);
-    bear.rotation.y = -Math.PI / 2;
+    bear.position.set(-7.85, 0, 2.70);
+    bear.rotation.y = Math.PI / 2;
     ao(bear, 0.78, 0.76, 0, 0.08);
     const fur = mat(0x8d5b34, 0.96, 0, TEX.fabric_weave ? { bumpMap: TEX.fabric_weave, bumpScale: 0.012 } : {});
     const cream = mat(0xdab48b, 0.94), eyeMat = mat(0x111111, 0.08, 0.2), noseMat = mat(0x3a2112, 0.25);
@@ -433,7 +433,7 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     sph(bear, 0.19, cream, 0, 0.32, 0.14, 0.96, 1.08, 0.68);
     const head = new THREE.Group();
     head.position.set(0, 0.74, 0.02);
-    head.rotation.set(0.08, 0.06, -0.05);
+    head.rotation.set(0.08, -0.06, 0.05);
     sph(head, 0.22, fur, 0, 0, 0, 1.06, 0.98, 0.98);
     sph(head, 0.095, cream, 0, -0.04, 0.18, 1.12, 0.86, 0.78);
     sph(head, 0.038, noseMat, 0, -0.01, 0.25, 1.25, 0.85, 0.7);
@@ -465,9 +465,9 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
       addMesh(bear, new THREE.ConeGeometry(0.065, 0.13, 12), bowMat, s * 0.072, 0.56, 0.20, 0, 0, s * Math.PI / 2).scale.set(1, 1, 0.45);
     aptGroup.add(bear);
 
-    // White 2-drawer wooden nightstand at (5.35, 3.92) + kids' chair at (5.15, 3.35)
+    // White 2-drawer wooden nightstand at (-5.35, 3.92) + kids' chair at (-5.15, 3.35)
     const ns = new THREE.Group();
-    ns.position.set(5.35, 0, 3.92);
+    ns.position.set(-5.35, 0, 3.92);
     ao(ns, 0.52, 0.46, 0, 0);
     for (const [lx, lz] of [[-0.19, -0.16], [0.19, -0.16], [-0.19, 0.16], [0.19, 0.16]])
       cyl(ns, 0.016, 0.011, 0.11, 10, oakMat, lx, 0.055, lz);
@@ -477,15 +477,15 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
       rbox(ns, 0.44, 0.17, 0.018, 0.006, 2, whiteWood, 0, dy, -0.212);
       sph(ns, 0.016, oakMat, 0, dy, -0.23, 1, 1, 0.8, 10, 8);
     }
-    cyl(ns, 0.045, 0.055, 0.04, 14, oakMat, -0.10, 0.57, 0.02);
-    sph(ns, 0.072, mat(0xffffff, 0.25, 0, { emissive: 0xffecc4, emissiveIntensity: 1.2 }), -0.10, 0.64, 0.02, 1, 1.05, 1);
-    box(ns, 0.17, 0.022, 0.22, mat(0x7cb8d4, 0.7), 0.10, 0.563, 0.02, 0, 0.12, 0);
-    box(ns, 0.15, 0.02, 0.20, mat(0xf2b5c8, 0.7), 0.10, 0.584, 0.02, 0, -0.08, 0);
+    cyl(ns, 0.045, 0.055, 0.04, 14, oakMat, 0.10, 0.57, 0.02);
+    sph(ns, 0.072, mat(0xffffff, 0.25, 0, { emissive: 0xffecc4, emissiveIntensity: 1.2 }), 0.10, 0.64, 0.02, 1, 1.05, 1);
+    box(ns, 0.17, 0.022, 0.22, mat(0x7cb8d4, 0.7), -0.10, 0.563, 0.02, 0, -0.12, 0);
+    box(ns, 0.15, 0.02, 0.20, mat(0xf2b5c8, 0.7), -0.10, 0.584, 0.02, 0, 0.08, 0);
     aptGroup.add(ns);
 
     const ch = new THREE.Group();
-    ch.position.set(5.15, 0, 3.35);
-    ch.rotation.y = 0.55;
+    ch.position.set(-5.15, 0, 3.35);
+    ch.rotation.y = -0.55;
     ao(ch, 0.36, 0.36, 0, 0);
     for (const [lx, lz, rx, rz] of [[-0.12, -0.12, -0.1, 0.1], [0.12, -0.12, -0.1, -0.1], [-0.12, 0.12, 0.1, 0.1], [0.12, 0.12, 0.1, -0.1]])
       cyl(ch, 0.013, 0.010, 0.30, 10, oakMat, lx, 0.15, lz, rx, 0, rz);
@@ -494,21 +494,21 @@ export function createBedroomModels(TEX = {}, ctx = {}, shared = {}) {
     rbox(ch, 0.31, 0.13, 0.024, 0.01, 2, whiteWood, 0, 0.51, -0.135, -0.08, 0, 0);
     aptGroup.add(ch);
 
-    // 3 Framed monochrome animal prints on South wall (6.8, 1.62, 1.09)
+    // 3 Framed monochrome animal prints on South wall (-6.8, 1.62, 1.09)
     for (let i = 0; i < 3; i++)
-      buildGalleryFrame(aptGroup, 0.30, 0.38, getAnimalPrintTex(i), 0x1d1e20, 6.38 + i * 0.42, 1.62, 1.09, 0);
+      buildGalleryFrame(aptGroup, 0.30, 0.38, getAnimalPrintTex(i), 0x1d1e20, -7.22 + i * 0.42, 1.62, 1.09, 0);
 
-    // 2 Floating pastel balloons with hanging strings in SW corner (5.35, 2.05, 1.35)
+    // 2 Floating pastel balloons with hanging strings in SE corner (-5.35, 2.05, 1.35)
     const strMat = mat(0xd8d6d0, 0.7);
-    for (const [bx, by, bz, col, drop] of [[5.28, 2.12, 1.32, 0xf4a8bc, 0.96], [5.46, 1.97, 1.42, 0x9cd6de, 0.92]]) {
+    for (const [bx, by, bz, col, drop] of [[-5.28, 2.12, 1.32, 0xf4a8bc, 0.96], [-5.46, 1.97, 1.42, 0x9cd6de, 0.92]]) {
       const bMat = mat(col, 0.18, 0.06);
       sph(aptGroup, 0.145, bMat, bx, by, bz, 1, 1.22, 1);
       addMesh(aptGroup, new THREE.ConeGeometry(0.018, 0.024, 8), bMat, bx, by - 0.18, bz, Math.PI, 0, 0);
-      tube(aptGroup, [[bx, by - 0.19, bz], [bx + 0.02, by - 0.19 - drop * 0.35, bz - 0.02], [bx - 0.02, by - 0.19 - drop * 0.72, bz + 0.02], [bx + 0.01, by - 0.19 - drop, bz]], 0.0028, 14, strMat, 5);
+      tube(aptGroup, [[bx, by - 0.19, bz], [bx - 0.02, by - 0.19 - drop * 0.35, bz - 0.02], [bx + 0.02, by - 0.19 - drop * 0.72, bz + 0.02], [bx - 0.01, by - 0.19 - drop, bz]], 0.0028, 14, strMat, 5);
     }
 
-    // White 3-blade ceiling fan with glowing center dome light at (6.6, H - 0.22, 2.7)
-    buildCeilingFan(ceilingGroup, 6.6, H - 0.22, 2.7, 0.50, true, style.lightColor || 0xfff3dc);
+    // White 3-blade ceiling fan with glowing center dome light at (-6.6, H - 0.22, 2.7)
+    buildCeilingFan(ceilingGroup, -6.6, H - 0.22, 2.7, 0.50, true, style.lightColor || 0xfff3dc);
   }
 
   return { buildMasterSuite, buildMasterEnsuite, buildKidsBedroom };
