@@ -216,111 +216,118 @@ export const ROOMS = [
     id: 'living',
     name: 'Living Room',
     short: 'Living',
-    x0: 0,
-    x1: 4.8,
-    z0: 0.2,
-    z1: 5.2,
-    spawn: [2.15, 1.58, 1.35],
-    yaw: 3.02,
+    x0: -4.8,
+    x1: 0.0,
+    z0: 0.0,
+    z1: 5.0,
+    spawn: [-2.4, 1.58, 0.85],
+    yaw: 3.14,
   },
   {
     id: 'balcony',
     name: 'Sunset Balcony',
     short: 'Balcony',
-    x0: 0,
-    x1: 4.8,
-    z0: 5.2,
-    z1: 7.8,
-    spawn: [2.35, 1.58, 6.15],
-    yaw: 2.85,
+    x0: -4.8,
+    x1: 0.0,
+    z0: 5.0,
+    z1: 7.6,
+    spawn: [-2.4, 1.58, 5.85],
+    yaw: 3.14,
   },
   {
     id: 'kitchen',
     name: 'Kitchen & Dining',
     short: 'Kitchen',
-    x0: 0,
-    x1: 4.8,
-    z0: -3.8,
-    z1: 0.2,
-    spawn: [1.55, 1.58, -0.25],
-    yaw: -0.56,
+    x0: -4.8,
+    x1: 0.0,
+    z0: -4.6,
+    z1: 0.0,
+    spawn: [-1.2, 1.58, -0.35],
+    yaw: 0.45,
   },
   {
     id: 'hallway',
     name: 'Gallery Hallway',
     short: 'Hallway',
-    x0: -5.2,
-    x1: 0,
-    z0: 0.2,
-    z1: 1.45,
-    spawn: [-1.25, 1.58, 0.82],
-    yaw: 1.57,
+    x0: 0.0,
+    x1: 4.8,
+    z0: -0.4,
+    z1: 1.0,
+    spawn: [0.6, 1.58, 0.30],
+    yaw: -1.57,
   },
   {
     id: 'bath',
     name: 'Main Bath & Laundry',
     short: 'Main Bath',
-    x0: -4.2,
-    x1: -1.6,
-    z0: -3.8,
-    z1: 0.2,
-    spawn: [-3.0, 1.58, -0.65],
+    x0: 1.4,
+    x1: 3.8,
+    z0: -4.6,
+    z1: -0.4,
+    spawn: [2.6, 1.58, -0.95],
     yaw: 0.0,
   },
   {
     id: 'playroom',
     name: 'Playroom (Mamad)',
     short: 'Playroom',
-    x0: -8.6,
-    x1: -5.2,
-    z0: -1.8,
-    z1: 1.45,
-    spawn: [-5.95, 1.58, 0.55],
-    yaw: 0.98,
-  },
-  {
-    id: 'kids',
-    name: "Kids' Bedroom",
-    short: "Kids' Rm",
-    x0: -8.6,
-    x1: -5.2,
-    z0: 1.45,
-    z1: 4.8,
-    spawn: [-5.95, 1.58, 3.05],
-    yaw: 1.57,
+    x0: 3.8,
+    x1: 8.4,
+    z0: -3.2,
+    z1: -0.4,
+    spawn: [4.6, 1.58, -1.05],
+    yaw: -1.15,
   },
   {
     id: 'office',
     name: 'Home Office',
     short: 'Office',
-    x0: -4.0,
-    x1: 0,
-    z0: 1.45,
-    z1: 4.8,
-    spawn: [-3.15, 1.58, 2.95],
-    yaw: -1.99,
+    x0: 0.2,
+    x1: 3.6,
+    z0: 1.0,
+    z1: 4.4,
+    spawn: [2.95, 1.58, 2.55],
+    yaw: 1.57,
+  },
+  {
+    id: 'kids',
+    name: "Kids' Bedroom",
+    short: "Kids' Rm",
+    x0: 4.8,
+    x1: 8.4,
+    z0: 1.0,
+    z1: 4.4,
+    spawn: [5.45, 1.58, 2.70],
+    yaw: -1.57,
   },
   {
     id: 'master',
     name: 'Master Suite',
     short: 'Master',
-    x0: -8.6,
-    x1: -1.8,
-    z0: 4.8,
-    z1: 8.2,
-    spawn: [-5.05, 1.58, 5.65],
-    yaw: 2.36,
+    x0: 1.4,
+    x1: 8.4,
+    z0: 4.4,
+    z1: 8.0,
+    spawn: [5.2, 1.58, 5.05],
+    yaw: -2.75,
   },
 ];
 
+const HALLWAY_NORTH_LEG = { id: 'hallway', x0: 3.6, x1: 4.8, z0: 1.0, z1: 4.4 };
+
 /**
  * Determine which apartment room contains world coordinate (x, z).
- * Falls back to the nearest room bounding box if standing in a threshold or doorway.
+ * Handles the L-shaped hallway (including its North leg) cleanly and falls back
+ * to the nearest room bounding box if standing in a threshold or doorway.
  * @param {number} x
  * @param {number} z
  * @returns {string} Room id
  */
 export function detectRoom(x, z) {
+  if (x >= 3.6 && x <= 4.8 && z >= 1.0 && z <= 4.4) {
+    return 'hallway';
+  }
+
   for (let i = 0; i < ROOMS.length; i++) {
     const r = ROOMS[i];
     if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) {
@@ -330,8 +337,9 @@ export function detectRoom(x, z) {
 
   let bestId = ROOMS[0].id;
   let bestDistSq = Infinity;
-  for (let i = 0; i < ROOMS.length; i++) {
-    const r = ROOMS[i];
+  const boxes = [...ROOMS, HALLWAY_NORTH_LEG];
+  for (let i = 0; i < boxes.length; i++) {
+    const r = boxes[i];
     const cx = Math.max(r.x0, Math.min(x, r.x1));
     const cz = Math.max(r.z0, Math.min(z, r.z1));
     const dx = x - cx;

@@ -1046,5 +1046,707 @@ export function createTextures(renderer) {
     ctx.fill();
   }, { repeat: false });
 
+  // --- PHOTO-ACCURATE APARTMENT FINISHES ---
+  TEX.kids_animal_wall = makeTex((ctx, S) => {
+    const splitY = Math.round(S * 0.6); // Upper 60% crisp white, lower 40% soft light-grey
+
+    // Upper 60% crisp matte white wall
+    ctx.fillStyle = '#f8f8f6';
+    ctx.fillRect(0, 0, S, splitY);
+
+    // Lower 40% soft light-grey paint (#cfd3d6)
+    ctx.fillStyle = '#cfd3d6';
+    ctx.fillRect(0, splitY, S, S - splitY);
+
+    // Subtle matte wall paint grain
+    speckle(ctx, S, 701, 700, 0.01, 0.028, 1.8, [120, 124, 128]);
+
+    // Scattered black polka dots along the horizontal paint line (wrapped cleanly in X)
+    const r = rng(702);
+    const drawDot = (x, y, rad) => {
+      ctx.fillStyle = '#1d1f22';
+      for (const ox of [0, -S, S]) {
+        if (x + ox + rad >= 0 && x + ox - rad <= S) {
+          ctx.beginPath();
+          ctx.arc(x + ox, y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+    for (let i = 0; i < 64; i++) {
+      const x = r() * S;
+      // Gaussian-like spread centered on splitY
+      const spread = (r() + r() + r() - 1.5) * 40;
+      const y = splitY + spread;
+      const rad = 3.2 + r() * 4.4;
+      drawDot(x, y, rad);
+    }
+
+    // Minimalist monochrome black-and-white animal head icons
+    const ink = '#1d1f22';
+    const white = '#ffffff';
+    const midGrey = '#9aa0a6';
+
+    function drawPanda(cx, cy, sc) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+      // Black round ears
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(-16, -15, 7.5, 0, Math.PI * 2);
+      ctx.arc(16, -15, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      // White head with crisp black outline
+      ctx.fillStyle = white;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 20, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Tilted black eye patches
+      ctx.fillStyle = ink;
+      ctx.save();
+      ctx.translate(-8, -1);
+      ctx.rotate(-0.32);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.2, 6.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(8, -1);
+      ctx.rotate(0.32);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.2, 6.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Tiny white eye highlights
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.arc(-7, -2.2, 1.8, 0, Math.PI * 2);
+      ctx.arc(7, -2.2, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // Nose & cute mouth
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(0, 5.5, 3.6, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(0, 7.5);
+      ctx.lineTo(0, 10.5);
+      ctx.moveTo(-4.5, 10.2);
+      ctx.quadraticCurveTo(-2.2, 12.6, 0, 10.2);
+      ctx.quadraticCurveTo(2.2, 12.6, 4.5, 10.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSloth(cx, cy, sc) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+      // Outer fur head
+      ctx.fillStyle = midGrey;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 18.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Inner cream/white face mask
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.ellipse(0, 2.2, 16.5, 13.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Forehead dip of fur
+      ctx.fillStyle = midGrey;
+      ctx.beginPath();
+      ctx.moveTo(-7, -12);
+      ctx.quadraticCurveTo(0, -4, 7, -12);
+      ctx.closePath();
+      ctx.fill();
+      // Characteristic dark teardrop eye masks
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(-9.5, 1, 6.2, 4.2, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(9.5, 1, 6.2, 4.2, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      // Cute happy eyes
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.arc(-8.5, 0.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(8.5, 0.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      // Button nose & gentle smile
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(0, 4.5, 3.8, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 6.5, 5.2, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRaccoon(cx, cy, sc) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+      // Pointed ears
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(-17, -6);
+      ctx.lineTo(-14, -22);
+      ctx.lineTo(-4, -15);
+      ctx.closePath();
+      ctx.moveTo(17, -6);
+      ctx.lineTo(14, -22);
+      ctx.lineTo(4, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.moveTo(-14, -10);
+      ctx.lineTo(-12.5, -18);
+      ctx.lineTo(-7.5, -14);
+      ctx.closePath();
+      ctx.moveTo(14, -10);
+      ctx.lineTo(12.5, -18);
+      ctx.lineTo(7.5, -14);
+      ctx.closePath();
+      ctx.fill();
+      // Wide-cheek raccoon head
+      ctx.fillStyle = white;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.bezierCurveTo(15, -16, 22, -4, 21, 3);
+      ctx.bezierCurveTo(18, 12, 7, 17, 0, 17);
+      ctx.bezierCurveTo(-7, 17, -18, 12, -21, 3);
+      ctx.bezierCurveTo(-22, -4, -15, -16, 0, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Grey crown stripe
+      ctx.fillStyle = midGrey;
+      ctx.beginPath();
+      ctx.moveTo(-4, -15);
+      ctx.lineTo(4, -15);
+      ctx.lineTo(2.5, -2);
+      ctx.lineTo(-2.5, -2);
+      ctx.closePath();
+      ctx.fill();
+      // Bold bandit eye masks
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(-9.5, 0.5, 8.2, 5.4, -0.18, 0, Math.PI * 2);
+      ctx.ellipse(9.5, 0.5, 8.2, 5.4, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      // Eyes
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.arc(-8.5, 0, 2.1, 0, Math.PI * 2);
+      ctx.arc(8.5, 0, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(-8.5, 0, 1.0, 0, Math.PI * 2);
+      ctx.arc(8.5, 0, 1.0, 0, Math.PI * 2);
+      ctx.fill();
+      // Pointed black nose
+      ctx.beginPath();
+      ctx.ellipse(0, 9.5, 3.8, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGiraffe(cx, cy, sc) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+      // Ossicone horns
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -14);
+      ctx.lineTo(-8, -23);
+      ctx.moveTo(6, -14);
+      ctx.lineTo(8, -23);
+      ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(-8.2, -24, 3.2, 0, Math.PI * 2);
+      ctx.arc(8.2, -24, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Side ears
+      ctx.fillStyle = white;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.ellipse(-17, -9, 6.5, 3.5, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(17, -9, 6.5, 3.5, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Elongated head
+      ctx.fillStyle = white;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 14, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Monochrome giraffe spots on forehead/cheeks
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(-6, -10, 3.2, 0, Math.PI * 2);
+      ctx.arc(5, -12, 2.8, 0, Math.PI * 2);
+      ctx.arc(8, -5, 2.4, 0, Math.PI * 2);
+      ctx.arc(-9, -2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Eyes
+      ctx.beginPath();
+      ctx.arc(-5.5, -2.5, 2.2, 0, Math.PI * 2);
+      ctx.arc(5.5, -2.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Oval muzzle & nostrils
+      ctx.fillStyle = '#e5e7ea';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.ellipse(0, 10.5, 11.5, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(-4, 9.5, 1.8, 1.2, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(4, 9.5, 1.8, 1.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawZebra(cx, cy, sc) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+      // Spiky black-and-white mane tuft
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(-6, -16);
+      ctx.lineTo(-4, -24);
+      ctx.lineTo(0, -19);
+      ctx.lineTo(4, -24);
+      ctx.lineTo(6, -16);
+      ctx.closePath();
+      ctx.fill();
+      // Upright ears
+      ctx.fillStyle = white;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.ellipse(-12, -16, 4, 7.5, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(12, -16, 4, 7.5, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Oval zebra head
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 15.5, 19, 0, 0, Math.PI * 2);
+      ctx.fillStyle = white;
+      ctx.fill();
+      ctx.clip();
+      // Bold tapered zebra stripes from sides & forehead
+      ctx.fillStyle = ink;
+      for (const yOff of [-11, -5, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(-17, yOff - 2);
+        ctx.lineTo(-4, yOff + 0.5);
+        ctx.lineTo(-17, yOff + 2.2);
+        ctx.closePath();
+        ctx.moveTo(17, yOff - 2);
+        ctx.lineTo(4, yOff + 0.5);
+        ctx.lineTo(17, yOff + 2.2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Forehead diamond stripe
+      ctx.beginPath();
+      ctx.moveTo(0, -19);
+      ctx.lineTo(2.8, -8);
+      ctx.lineTo(-2.8, -8);
+      ctx.closePath();
+      ctx.fill();
+      // Dark lower muzzle
+      ctx.fillStyle = ink;
+      ctx.fillRect(-16, 9, 32, 13);
+      ctx.restore();
+      // Head outline
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 15.5, 19, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // Eyes
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(-6.2, -2, 2.2, 0, Math.PI * 2);
+      ctx.arc(6.2, -2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      // White nostrils on dark muzzle
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.arc(-4.2, 13.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(4.2, 13.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const animals = [drawPanda, drawSloth, drawRaccoon, drawGiraffe, drawZebra];
+    const cols = 5;
+    const rows = 3;
+    const colW = S / cols;
+    const rowY = [54, 148, 240];
+    let idx = 0;
+    for (let row = 0; row < rows; row++) {
+      const stagger = row % 2 === 1 ? colW * 0.5 : 0;
+      for (let col = 0; col < cols; col++) {
+        const cx = (col * colW + colW * 0.5 + stagger) % S;
+        const cy = rowY[row];
+        const fn = animals[idx++ % animals.length];
+        fn(cx, cy, 1.02);
+        // Wrap icon cleanly if it sits near horizontal canvas seam
+        if (cx < 32) fn(cx + S, cy, 1.02);
+        if (cx > S - 32) fn(cx - S, cy, 1.02);
+      }
+    }
+  });
+  TEX.kids_animal_wall.wrapT = THREE.ClampToEdgeWrapping;
+
+  TEX.balcony_wood_plank = makeTex((ctx, S) => {
+    // Warm medium oak wood-look porcelain plank tiles with subtle tile grout seams
+    const r = rng(710);
+    const planks = 6;
+    const pw = S / planks;
+    const grout = 2.4;
+
+    // Subtle warm-taupe porcelain grout base
+    ctx.fillStyle = '#8b7e6e';
+    ctx.fillRect(0, 0, S, S);
+
+    const oakTones = ['#bc9063', '#b38659', '#c3996d', '#ae8256', '#b88c60', '#c09468'];
+    for (let p = 0; p < planks; p++) {
+      const x = p * pw;
+      const base = oakTones[p % oakTones.length];
+      ctx.fillStyle = base;
+      ctx.fillRect(x + grout * 0.5, 0, pw - grout, S);
+
+      // Subtle ceramic plank tone gradient
+      const g = ctx.createLinearGradient(x, 0, x + pw, 0);
+      g.addColorStop(0, 'rgba(72,48,26,0.12)');
+      g.addColorStop(0.14, 'rgba(255,244,228,0.06)');
+      g.addColorStop(0.86, 'rgba(255,244,228,0.04)');
+      g.addColorStop(1, 'rgba(65,42,22,0.14)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x + grout * 0.5, 0, pw - grout, S);
+
+      // Organic oak wood grain waves & porcelain mineral wisps
+      for (let i = 0; i < 34; i++) {
+        const gx = x + grout + r() * (pw - grout * 2);
+        const amp = 1.2 + r() * 4.2;
+        const freq = 0.012 + r() * 0.022;
+        const phase = r() * Math.PI * 2;
+        ctx.beginPath();
+        for (let y = 0; y <= S; y += 16) {
+          const px = Math.max(x + grout, Math.min(x + pw - grout, gx + Math.sin(y * freq + phase) * amp));
+          if (y === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        const light = r() > 0.72;
+        ctx.strokeStyle = light
+          ? `rgba(232,202,164,${(0.12 + r() * 0.16).toFixed(3)})`
+          : `rgba(98,66,38,${(0.14 + r() * 0.22).toFixed(3)})`;
+        ctx.lineWidth = 0.7 + r() * 1.4;
+        ctx.stroke();
+      }
+
+      // Subtle cathedral grain ring / wood knot
+      if (r() > 0.45) {
+        const kx = x + pw * (0.3 + r() * 0.4);
+        const ky = S * (0.18 + r() * 0.64);
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.scale(0.55, 2.1);
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.5 + r() * 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(72,46,24,0.22)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(90,58,30,0.18)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Staggered transverse porcelain tile grout seam (1/3 running bond)
+      const jy = ((p * 171 + 84) % (S - 48)) + 24;
+      ctx.fillStyle = '#867969';
+      ctx.fillRect(x, jy, pw, grout);
+      ctx.fillStyle = 'rgba(255,245,232,0.12)';
+      ctx.fillRect(x + grout * 0.5, jy + grout, pw - grout, 1.2);
+    }
+
+    speckle(ctx, S, 711, 800, 0.015, 0.045, 1.8, [90, 68, 46]);
+  });
+
+  TEX.dark_stone_facade = makeTex((ctx, S) => {
+    // Dark charcoal-slate exterior brick/stone cladding tiles with subtle mortar joints
+    const r = rng(720);
+    const rows = 8;
+    const cols = 4;
+    const rh = S / rows;
+    const cw = S / cols;
+    const mortar = 3;
+
+    // Deep charcoal recessed mortar joints
+    ctx.fillStyle = '#181a1d';
+    ctx.fillRect(0, 0, S, S);
+
+    for (let row = 0; row < rows; row++) {
+      const y = row * rh;
+      const offset = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * cw + offset;
+        const sx = x + mortar * 0.5;
+        const sy = y + mortar * 0.5;
+        const sw = cw - mortar;
+        const sh = rh - mortar;
+
+        // Per-stone charcoal-slate shade variation
+        const v = Math.round(45 + r() * 20);
+        const cool = Math.round(r() * 6);
+        ctx.fillStyle = `rgb(${v},${v + 2},${v + 4 + cool})`;
+        ctx.fillRect(sx, sy, sw, sh);
+
+        // Subtle stone surface gradient
+        const sg = ctx.createLinearGradient(sx, sy, sx, sy + sh);
+        sg.addColorStop(0, 'rgba(255,255,255,0.08)');
+        sg.addColorStop(0.5, 'rgba(0,0,0,0)');
+        sg.addColorStop(1, 'rgba(0,0,0,0.22)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sx, sy, sw, sh);
+
+        // Horizontal slate cleft striations
+        const bands = 4 + Math.floor(r() * 5);
+        for (let b = 0; b < bands; b++) {
+          const by = sy + 4 + r() * (sh - 8);
+          const bh = 1.5 + r() * 4.5;
+          ctx.fillStyle = r() > 0.5
+            ? `rgba(110,116,126,${(0.05 + r() * 0.08).toFixed(3)})`
+            : `rgba(14,16,19,${(0.1 + r() * 0.14).toFixed(3)})`;
+          ctx.fillRect(sx + 2, by, sw - 4, bh);
+        }
+
+        // Crisp subtle top bevel & bottom shadow lip
+        ctx.fillStyle = 'rgba(210,218,228,0.09)';
+        ctx.fillRect(sx, sy, sw, 1.5);
+        ctx.fillStyle = 'rgba(8,9,11,0.35)';
+        ctx.fillRect(sx, sy + sh - 1.5, sw, 1.5);
+      }
+    }
+
+    // Fine mineral slate speckle
+    speckle(ctx, S, 721, 1400, 0.025, 0.075, 2.0, [165, 172, 182]);
+    speckle(ctx, S, 722, 900, 0.03, 0.09, 2.0, [12, 13, 16]);
+  });
+
+  TEX.zebra_blind = makeTex((ctx, S) => {
+    // Translucent white horizontal striped zebra roller blind
+    ctx.clearRect(0, 0, S, S);
+    const cycles = 8;
+    const cycleH = S / cycles; // 64px
+    const opaqueH = Math.round(cycleH * 0.56); // 36px crisp woven white fabric band
+    const sheerH = cycleH - opaqueH;           // 28px sheer light-filtering mesh band
+
+    for (let i = 0; i < cycles; i++) {
+      const y0 = i * cycleH;
+
+      // 1) Crisp white woven fabric band (fully opaque)
+      ctx.fillStyle = '#faf9f5';
+      ctx.fillRect(0, y0, S, opaqueH);
+
+      // Subtle woven horizontal weft texture
+      for (let wy = y0 + 2; wy < y0 + opaqueH - 1; wy += 3) {
+        ctx.fillStyle = wy % 2 === 0 ? 'rgba(222,218,210,0.34)' : 'rgba(255,255,255,0.45)';
+        ctx.fillRect(0, wy, S, 1);
+      }
+      // Faint vertical warp threads
+      ctx.fillStyle = 'rgba(215,212,204,0.16)';
+      for (let wx = 0; wx < S; wx += 4) {
+        ctx.fillRect(wx, y0, 1, opaqueH);
+      }
+      // Subtle top & bottom woven transition hems
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillRect(0, y0, S, 1.5);
+      ctx.fillStyle = 'rgba(175,172,165,0.36)';
+      ctx.fillRect(0, y0 + opaqueH - 1.5, S, 1.5);
+
+      // 2) Translucent sheer light band
+      const sy0 = y0 + opaqueH;
+      ctx.fillStyle = 'rgba(224,230,236,0.34)';
+      ctx.fillRect(0, sy0, S, sheerH);
+
+      // Fine sheer voile horizontal & vertical mesh filaments
+      ctx.fillStyle = 'rgba(255,255,255,0.52)';
+      for (let my = sy0 + 2; my < sy0 + sheerH; my += 4) {
+        ctx.fillRect(0, my, S, 1);
+      }
+      ctx.fillStyle = 'rgba(195,204,214,0.28)';
+      for (let mx = 0; mx < S; mx += 6) {
+        ctx.fillRect(mx, sy0, 1, sheerH);
+      }
+    }
+  });
+
+  TEX.israeli_flag = makeTex((ctx, S) => {
+    // Authentic crisp Israeli flag (8:11 vertical proportions, cobalt blue #0038b8)
+    const blue = '#0038b8';
+
+    // Crisp white fabric field
+    ctx.fillStyle = '#f9fafc';
+    ctx.fillRect(0, 0, S, S);
+
+    // Top & bottom cobalt-blue stripes (official 15/160 margin, 25/160 stripe)
+    const margin = S * (15 / 160);
+    const stripeH = S * (25 / 160);
+    ctx.fillStyle = blue;
+    ctx.fillRect(0, margin, S, stripeH);
+    ctx.fillRect(0, S - margin - stripeH, S, stripeH);
+
+    // Centered cobalt-blue Star of David (two equilateral overlapping hollow triangles)
+    ctx.save();
+    ctx.translate(S * 0.5, S * 0.5);
+    ctx.scale(0.80, 1.0); // Balanced for authentic rectangular flag aspect
+    const R = S * 0.195;
+    ctx.strokeStyle = blue;
+    ctx.lineWidth = 11.5;
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 10;
+
+    // Upward triangle
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+      const px = Math.cos(a) * R;
+      const py = Math.sin(a) * R;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // Downward triangle
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = Math.PI / 2 + (i * Math.PI * 2) / 3;
+      const px = Math.cos(a) * R;
+      const py = Math.sin(a) * R;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle woven textile & gentle soft fabric wave shading
+    const wave = ctx.createLinearGradient(0, 0, S, S * 0.2);
+    wave.addColorStop(0, 'rgba(255,255,255,0.08)');
+    wave.addColorStop(0.28, 'rgba(0,0,0,0.04)');
+    wave.addColorStop(0.55, 'rgba(255,255,255,0.07)');
+    wave.addColorStop(0.82, 'rgba(0,0,0,0.05)');
+    wave.addColorStop(1, 'rgba(255,255,255,0.04)');
+    ctx.fillStyle = wave;
+    ctx.fillRect(0, 0, S, S);
+    speckle(ctx, S, 730, 500, 0.01, 0.025, 1.5, [150, 158, 172]);
+  }, { repeat: false });
+
+  TEX.weathered_wood_island = makeTex((ctx, S) => {
+    // Light weathered grey-beige ("greige") European oak wood grain
+    const r = rng(740);
+    const panels = 4;
+    const pw = S / panels;
+    const seam = 1.6;
+
+    ctx.fillStyle = '#9b9185';
+    ctx.fillRect(0, 0, S, S);
+
+    const greigeTones = ['#c5bcb0', '#bfb6aa', '#cac1b6', '#c1b8ac'];
+    for (let p = 0; p < panels; p++) {
+      const x = p * pw;
+      ctx.fillStyle = greigeTones[p % greigeTones.length];
+      ctx.fillRect(x + seam * 0.5, 0, pw - seam, S);
+
+      // Soft bleached wash variation
+      const wg = ctx.createLinearGradient(x, 0, x + pw, 0);
+      wg.addColorStop(0, 'rgba(130,120,108,0.08)');
+      wg.addColorStop(0.5, 'rgba(240,235,228,0.07)');
+      wg.addColorStop(1, 'rgba(122,113,102,0.09)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(x + seam * 0.5, 0, pw - seam, S);
+
+      // Fine organic weathered oak grain lines
+      for (let i = 0; i < 42; i++) {
+        const gx = x + seam + r() * (pw - seam * 2);
+        const amp = 1.2 + r() * 4.0;
+        const freq = 0.011 + r() * 0.024;
+        const phase = r() * Math.PI * 2;
+        ctx.beginPath();
+        for (let y = 0; y <= S; y += 16) {
+          const px = Math.max(x + seam, Math.min(x + pw - seam, gx + Math.sin(y * freq + phase) * amp));
+          if (y === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        const tone = r();
+        ctx.strokeStyle = tone > 0.72
+          ? `rgba(226,220,211,${(0.18 + r() * 0.2).toFixed(3)})`
+          : tone > 0.32
+            ? `rgba(148,139,127,${(0.14 + r() * 0.22).toFixed(3)})`
+            : `rgba(124,114,102,${(0.12 + r() * 0.18).toFixed(3)})`;
+        ctx.lineWidth = 0.6 + r() * 1.4;
+        ctx.stroke();
+      }
+
+      // Subtle open-pore oak flecks
+      for (let i = 0; i < 36; i++) {
+        ctx.fillStyle = `rgba(122,113,101,${(0.1 + r() * 0.14).toFixed(3)})`;
+        ctx.fillRect(x + seam + r() * (pw - seam * 2 - 2), r() * S, 1.2, 4 + r() * 10);
+      }
+
+      // Occasional understated weathered pin knot
+      if (r() > 0.55) {
+        const kx = x + pw * (0.28 + r() * 0.44);
+        const ky = S * (0.2 + r() * 0.6);
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.scale(0.55, 1.9);
+        ctx.beginPath();
+        ctx.arc(0, 0, 3 + r() * 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(118,108,96,0.22)';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    speckle(ctx, S, 741, 700, 0.015, 0.04, 1.8, [130, 122, 112]);
+  });
+
   return TEX;
 }
